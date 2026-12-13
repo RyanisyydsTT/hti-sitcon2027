@@ -107,7 +107,7 @@ Four dimensions, always in this order:
 
 Each type has a description, strengths, challenges, three project ideas and three Hack Club resources (`src/lib/types.ts`), in both languages.
 
-**Mascots** (`src/lib/critter.ts`) share one art direction: ink outlines, white sticker border, Hack Club sticker style. Each letter changes a visible trait: **B** sturdy block body / **E** tall egg body; **L** round glasses / **C** sparkly eyes and a sparkle; **I** headphones and holding its prop / **S** waving with an open smile; **P** neat beanie / **H** messy tuft and a lightning sticker. Each type adds its own accent colour and a Hack Club icon prop. They render as SVG, so the DOM and the canvas export use the same art.
+**Mascots** (`src/lib/critter.ts`) are 16 original cats in one art direction: ink outlines, white sticker border, Hack Club sticker style. Each letter changes a visible trait: **B** chunky loaf cat / **E** tall sitting cat; **L** round glasses / **C** big sparkly eyes and a sparkle; **I** headphones and holding its prop / **S** waving paw with an open smile; **P** neat little beret / **H** messy tuft and a lightning sticker. Each type adds its own accent colour and a Hack Club icon prop. They render as SVG, so the DOM and the canvas export use the same art.
 
 ## Sharing
 
