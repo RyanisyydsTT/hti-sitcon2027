@@ -1,0 +1,12 @@
+name = "hacker-type-stats"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The quiz site's origin, for CORS. Comma-separate several (e.g. preview + production).
+ALLOWED_ORIGINS = "http://localhost:3000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hacker-type-stats"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"

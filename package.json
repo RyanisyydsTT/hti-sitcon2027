@@ -4,23 +4,35 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "build": "next build && node scripts/gen-sw.mjs",
+    "preview": "node scripts/serve.mjs out 3000",
+    "og": "node scripts/gen-og.mjs",
+    "fonts": "python3 scripts/subset-font.py",
+    "glyphs": "node scripts/extract-glyphs.mjs",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "e2e": "node tests/e2e.mjs"
   },
   "dependencies": {
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@hackclub/icons": "^0.2.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.66.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
-  }
+  },
+  "description": "What’s Your Hacker Type? — an MBTI-inspired hacker personality quiz for the Hack Club booth at SITCON 2027",
+  "license": "MIT"
 }

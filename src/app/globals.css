@@ -1,26 +1,129 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---------- Fonts (self-hosted so exports + offline work) ---------- */
+@font-face { font-family: "Phantom Sans"; src: url("/fonts/PhantomSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Phantom Sans"; src: url("/fonts/PhantomSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Phantom Sans"; src: url("/fonts/PhantomSans-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+/* jf open 粉圓 (SIL OFL 1.1), subset to the characters this app uses — see scripts/subset-font.py */
+@font-face { font-family: "HC Huninn"; src: url("/fonts/huninn-subset.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* ---------- Hack Club design tokens (theme.hackclub.com) ---------- */
+@theme {
+  --color-red: #ec3750;
+  --color-orange: #ff8c37;
+  --color-yellow: #f1c40f;
+  --color-green: #33d6a6;
+  --color-cyan: #5bc0de;
+  --color-blue: #338eda;
+  --color-purple: #a633d6;
+  --color-darker: #121217;
+  --color-dark: #17171d;
+  --color-darkless: #252429;
+  --color-black: #1f2d3d;
+  --color-steel: #273444;
+  --color-slate: #3c4858;
+  --color-muted: #8492a6;
+  --color-smoke: #e0e6ed;
+  --color-snow: #f9fafc;
+  --color-ink: #1f2140;
+
+  --font-sans: "Phantom Sans", "HC Huninn", system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+
+  --shadow-card: 0 4px 8px rgba(0, 0, 0, 0.125);
+  --shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.0625), 0 8px 12px rgba(0, 0, 0, 0.125);
+  --shadow-sticker: 0 6px 0 rgba(31, 33, 64, 0.9);
+
+  --animate-pop: pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-bob: bob 5s ease-in-out infinite;
+  --animate-wiggle: wiggle 0.6s ease-in-out;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #ffffff;
+  --fg: #1f2d3d;
+  --sheet: #ffffff;
+  --sunken: #f9fafc;
+  --line: #e0e6ed;
+  --soft: #3c4858;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #17171d;
+  --fg: #ffffff;
+  --sheet: #252429;
+  --sunken: #121217;
+  --line: #3c4858;
+  --soft: #c0ccda;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.5;
 }
+::selection { background: #ec3750; color: #fff; }
+
+/* Hack Club headings: bold, tight */
+.hc-title { font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+
+/* Pill buttons, like hackclub.com */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  border-radius: 9999px; font-weight: 700; padding: 0.8em 1.5em; min-height: 48px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s;
+  cursor: pointer; text-decoration: none; user-select: none; touch-action: manipulation;
+}
+.btn:hover { transform: scale(1.0625); }
+.btn:active { transform: scale(0.96); }
+.btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+.btn-red { background: #ec3750; color: #fff; box-shadow: 0 4px 0 #b52539; }
+.btn-dark { background: #1f2d3d; color: #fff; }
+[data-theme="dark"] .btn-dark { background: #fff; color: #17171d; }
+.btn-ghost { background: var(--sheet); color: var(--fg); box-shadow: inset 0 0 0 2px var(--line); }
+
+.card { background: var(--sheet); border-radius: var(--radius-2xl); box-shadow: var(--shadow-elevated); }
+[data-theme="dark"] .card { box-shadow: 0 0 0 1px #3c4858; }
+
+:focus-visible { outline: 3px solid #338eda; outline-offset: 3px; border-radius: 8px; }
+
+/* Current hackclub.com: pinkish sketch wash at the bottom of hero sections */
+.sketch-wash { background: linear-gradient(180deg, transparent 0%, transparent 55%, rgba(236, 55, 80, 0.12) 100%); }
+[data-theme="dark"] .sketch-wash { background: linear-gradient(180deg, transparent 0%, transparent 55%, rgba(236, 55, 80, 0.18) 100%); }
+.sketch-img { opacity: 0.5; }
+[data-theme="dark"] .sketch-img { opacity: 0.22; filter: invert(1) hue-rotate(180deg); }
+
+.dots { background-image: radial-gradient(currentColor 1.2px, transparent 1.3px); background-size: 16px 16px; }
+
+@keyframes pop { from { opacity: 0; transform: scale(0.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+@keyframes flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes burst { from { transform: translate(0, 0) scale(0.4) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; } }
+@keyframes stamp { 0% { transform: scale(2.2) rotate(-14deg); opacity: 0; } 60% { transform: scale(0.92) rotate(-8deg); opacity: 1; } 100% { transform: scale(1) rotate(-8deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .btn:hover { transform: none; }
+}
+@keyframes slide { to { transform: translateX(-50%); } }
+@keyframes qin { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes qback { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes cycle { 0%, 100% { opacity: 0; transform: scale(.8) rotate(-8deg); } 10%, 22% { opacity: 1; transform: none; } 30% { opacity: 0; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes fadeout { to { opacity: 0; visibility: hidden; } }
