@@ -175,4 +175,6 @@ Semantic headings and landmarks, a skip link, visible focus rings, 44px+ touch t
 | Icons (`src/lib/glyphs.ts`) | [@hackclub/icons](https://github.com/hackclub/icons) | MIT |
 | QR codes | [qrcode](https://github.com/soldair/node-qrcode) | MIT |
 
-Built by Hack Clubbers for SITCON 2027. Have fun, and go build something!
+## Credits
+
+Built by Hack Clubbers and **APJHIRC** for SITCON 2027. Have fun, and go build something!

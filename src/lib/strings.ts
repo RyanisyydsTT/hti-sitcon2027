@@ -27,7 +27,8 @@ export const S = {
   disclaimer: {
     zh: '本測驗純屬娛樂，不是經過科學驗證的心理測驗。每一種類型都一樣棒！',
     en: 'Just for fun — this is not a scientifically validated psychological assessment. Every type is equally great!' },
-  madeBy: { zh: '由 Hack Clubbers 為 SITCON 2027 製作・開放原始碼', en: 'Made by Hack Clubbers for SITCON 2027 · Open source' },
+  madeBy: { zh: '由 Hack Clubbers 與 APJHIRC 為 SITCON 2027 製作', en: 'Made by Hack Clubbers and APJHIRC for SITCON 2027' },
+  source: { zh: '開放原始碼', en: 'Open source' },
 
   // quiz
   question: { zh: '第 {n} 題', en: 'Question {n}' },
