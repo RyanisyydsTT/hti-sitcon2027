@@ -1,152 +1,141 @@
-// Original cat mascots for the 16 Hacker Types.
-// One consistent art direction (hand-drawn ink outlines, white sticker border — like Hack Club stickers),
+// Original chibi-cat mascots for the 16 Hacker Types.
+// One consistent art direction (soft pastel fills, rounded outlines, white sticker border — like Hack Club stickers),
 // where every letter of the code changes a visible trait:
-//   B Builder  → chunky "loaf" cat          E Explorer → tall sitting cat
-//   L Logical  → round glasses              C Creative → big sparkly eyes + sparkle
-//   I Independent → headphones, holds prop  S Social   → waving paw, open smile
-//   P Planner  → neat little beret          H Hacker   → messy tuft + lightning sticker
+//   B Builder  → round "mochi loaf" cat     E Explorer → big-head sitting cat with a tail
+//   L Logical  → little round glasses       C Creative → sparkly eyes + sparkles
+//   I Independent → headphones, hugs prop   S Social   → waving paw, open smile
+//   P Planner  → tiny beret                 H Hacker   → ahoge curl + lightning sticker
 // Plus a per-type accent colour and a Hack Club icon "prop" sticker.
 // Returns a self-contained SVG string, so the same art is used in the DOM and in canvas exports.
 
 import { GLYPHS } from './glyphs';
 import { TYPE_MAP, onColor, shade } from './types';
 
-const INK = '#1f2140';
+const LINE = '#2b2540';
 const YEL = '#ffd43b';
-const PINK = '#ff8fa3';
-
-type Pt = [number, number];
+const PINK = '#ff9db0';
 
 export function critterSVG(code: string, opts: { size?: number; title?: string } = {}): string {
   const t = TYPE_MAP[code];
   const accent = t?.color ?? '#ec3750';
-  const dark = shade(accent, -0.28);
-  const light = shade(accent, 0.55);
+  const fill = shade(accent, 0.3);
+  const fillDark = shade(accent, 0.05);
+  const pale = shade(accent, 0.72);
   const [m, th, co, wf] = code.split('');
-  const builder = m === 'B', logical = th === 'L', solo = co === 'I', planner = wf === 'P';
+  const loaf = m === 'B', logical = th === 'L', solo = co === 'I', planner = wf === 'P';
+  const sw = 4;
 
   // ---------- geometry ----------
-  const top = builder ? 86 : 70;
-  const fy = builder ? 132 : 134;
-  const body = builder
-    ? 'M88 86H152Q186 86 186 120V172Q186 204 152 204H88Q54 204 54 172V120Q54 86 88 86Z'
-    : 'M120 70C160 70 180 112 180 154C180 188 156 206 120 206C84 206 60 188 60 154C60 112 80 70 120 70Z';
-  // ears: [outer base, tip, inner base]
-  const earL: [Pt, Pt, Pt] = builder ? [[58, 116], [66, 50], [106, 88]] : [[64, 126], [72, 54], [112, 74]];
-  const earR = earL.map(([x, y]) => [240 - x, y]) as [Pt, Pt, Pt];
-  const ear = ([o, tip, i]: [Pt, Pt, Pt]) => {
-    const dir = tip[0] < 120 ? 1 : -1;
-    return `M${o[0]} ${o[1]}L${tip[0] - 2 * dir} ${tip[1] + 6}Q${tip[0]} ${tip[1] - 4} ${tip[0] + 7 * dir} ${tip[1] + 2}L${i[0]} ${i[1]}Z`;
-  };
-  const earInner = ([o, tip, i]: [Pt, Pt, Pt]) => {
-    const c: Pt = [(o[0] + tip[0] + i[0]) / 3, (o[1] + tip[1] + i[1]) / 3 + 4];
-    const s = (p: Pt): Pt => [c[0] + (p[0] - c[0]) * 0.52, c[1] + (p[1] - c[1]) * 0.52];
-    const [a, b, d] = [s(o), s(tip), s(i)];
-    return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${d[0]} ${d[1]}Z`;
-  };
-  const feet = `<ellipse cx="96" cy="206" rx="17" ry="10"/><ellipse cx="144" cy="206" rx="17" ry="10"/>`;
-  const armL = 'M70 158L50 176';
-  const armR = solo ? 'M170 158L190 174' : 'M172 140L198 108';
-  const badge = solo ? { x: 198, y: 190 } : { x: 40, y: 192 };
-  const tail = solo ? 'M66 198C30 206 16 178 28 164' : 'M176 192C210 196 220 162 202 148';
-  const band = `M56 ${fy - 2}C54 ${top - 16} 186 ${top - 16} 184 ${fy - 2}`;
-  const tuft = [
-    `M114 ${top + 4}C108 ${top - 8} 118 ${top - 14} 112 ${top - 24}`,
-    `M121 ${top + 3}C124 ${top - 12} 134 ${top - 14} 132 ${top - 28}`,
-  ];
-  const sparkleAt: Pt = builder ? [36, 104] : [40, 108];
+  // head top, face centre
+  const top = loaf ? 66 : 50;
+  const fy = loaf ? 136 : 116;
+  const head = loaf
+    ? 'M120 66C178 66 206 100 206 150C206 192 176 208 120 208C64 208 34 192 34 150C34 100 62 66 120 66Z'
+    : 'M120 50C172 50 198 76 198 112C198 148 168 168 120 168C72 168 42 148 42 112C42 76 68 50 120 50Z';
+  const earL = loaf ? 'M54 104Q44 50 60 42Q70 38 104 70Z' : 'M52 92Q42 38 58 30Q68 26 100 56Z';
+  const earR = loaf ? 'M186 104Q196 50 180 42Q170 38 136 70Z' : 'M188 92Q198 38 182 30Q172 26 140 56Z';
+  const earInL = loaf ? 'M62 92Q58 60 66 54Q72 52 90 70Z' : 'M60 80Q56 46 64 40Q70 38 86 56Z';
+  const earInR = loaf ? 'M178 92Q182 60 174 54Q168 52 150 70Z' : 'M180 80Q184 46 176 40Q170 38 154 56Z';
+  const bodyE = 'M84 150C80 196 92 214 120 214C148 214 160 196 156 150Z';
+  const tail = loaf ? 'M196 182C224 178 224 146 208 138' : 'M154 198C188 206 200 170 180 158';
+  const feet = loaf
+    ? `<ellipse cx="96" cy="206" rx="14" ry="8"/><ellipse cx="144" cy="206" rx="14" ry="8"/>`
+    : `<ellipse cx="104" cy="214" rx="12" ry="7"/><ellipse cx="136" cy="214" rx="12" ry="7"/>`;
+  const badge = solo ? (loaf ? { x: 120, y: 196, r: 22 } : { x: 120, y: 186, r: 21 }) : (loaf ? { x: 42, y: 194, r: 21 } : { x: 54, y: 196, r: 21 });
+  const hugPaws = solo
+    ? `<ellipse cx="${badge.x - 23}" cy="${badge.y + 2}" rx="9" ry="7.5"/><ellipse cx="${badge.x + 23}" cy="${badge.y + 2}" rx="9" ry="7.5"/>`
+    : '';
+  const wave = loaf ? { arm: 'M190 164L204 136', px: 205, py: 132 } : { arm: 'M152 170L182 146', px: 186, py: 142 };
   let h = 0;
   for (const c of code) h = (h * 31 + c.charCodeAt(0)) % 997;
-  const tilt = ((h % 7) - 3) * 0.9;
+  const tilt = ((h % 7) - 3) * 0.8;
 
   // ---------- silhouette (sticker border + shadow) ----------
-  const sil = (fill: string, sw: number) => `
-    <g fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">
-      <path d="${ear(earL)}"/><path d="${ear(earR)}"/>
-      <path d="${body}"/>${feet}
-      <path d="${tail}" fill="none" stroke-width="${sw + 18}"/>
-      <path d="${armL}" stroke-width="${sw + 22}"/><path d="${armR}" stroke-width="${sw + 22}"/>
-      ${planner ? `<ellipse cx="122" cy="${top - 2}" rx="30" ry="12"/><circle cx="124" cy="${top - 16}" r="6"/>`
-                : tuft.map((d) => `<path d="${d}" fill="none" stroke-width="${sw + 5}"/>`).join('') + `<circle cx="150" cy="${top - 4}" r="13"/>`}
-      ${solo ? `<path d="${band}" fill="none" stroke-width="${sw + 10}"/><rect x="44" y="${fy - 20}" width="22" height="40" rx="10"/><rect x="174" y="${fy - 20}" width="22" height="40" rx="10"/>`
-             : `<circle cx="210" cy="96" r="10"/>`}
-      <circle cx="${badge.x}" cy="${badge.y}" r="27"/>
-      ${!logical ? `<circle cx="${sparkleAt[0]}" cy="${sparkleAt[1]}" r="12"/>` : ''}
+  const sil = (c: string, w: number) => `
+    <g fill="${c}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${earL}"/><path d="${earR}"/>${loaf ? '' : `<path d="${bodyE}"/>`}<path d="${head}"/>${feet}
+      <path d="${tail}" fill="none" stroke-width="${w + 14}"/>
+      ${solo ? `${hugPaws}<path d="M38 ${fy}C38 ${top - 26} 202 ${top - 26} 202 ${fy}" fill="none" stroke-width="${w + 9}"/><rect x="28" y="${fy - 18}" width="20" height="34" rx="10"/><rect x="192" y="${fy - 18}" width="20" height="34" rx="10"/>`
+             : `<path d="${wave.arm}" stroke-width="${w + 16}"/><circle cx="${wave.px}" cy="${wave.py}" r="${11 + w / 2}"/>`}
+      <circle cx="${badge.x}" cy="${badge.y}" r="${badge.r + 2}"/>
+      ${planner ? `<ellipse cx="128" cy="${top + 1}" rx="27" ry="10"/>` : `<path d="M120 ${top + 2}C112 ${top - 14} 132 ${top - 22} 124 ${top - 30}" fill="none" stroke-width="${w + 4}"/>`}
     </g>`;
 
-  // ---------- parts ----------
-  const limb = (d: string, w = 12) =>
-    `<path d="${d}" stroke="${INK}" stroke-width="${w + 10}" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${accent}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
-
+  // ---------- face ----------
+  const ex = 30; // eye offset from centre
   const eyes = logical
-    ? `<g stroke="${INK}" stroke-width="4.5">
-         <circle cx="100" cy="${fy}" r="15" fill="#fff"/><circle cx="140" cy="${fy}" r="15" fill="#fff"/>
-         <path d="M115 ${fy - 1}Q120 ${fy - 5} 125 ${fy - 1}" fill="none" stroke-linecap="round"/>
+    ? `<ellipse cx="${120 - ex}" cy="${fy}" rx="6" ry="7.5" fill="${LINE}"/><ellipse cx="${120 + ex}" cy="${fy}" rx="6" ry="7.5" fill="${LINE}"/>
+       <circle cx="${122 - ex}" cy="${fy - 3}" r="2.2" fill="#fff"/><circle cx="${122 + ex}" cy="${fy - 3}" r="2.2" fill="#fff"/>
+       <g fill="none" stroke="${LINE}" stroke-width="3.2" stroke-linecap="round">
+         <circle cx="${120 - ex}" cy="${fy}" r="15"/><circle cx="${120 + ex}" cy="${fy}" r="15"/>
+         <path d="M${135 - ex} ${fy - 2}Q120 ${fy - 8} ${105 + ex} ${fy - 2}"/>
        </g>
-       <ellipse cx="101" cy="${fy + 1}" rx="6" ry="7" fill="${INK}"/><ellipse cx="141" cy="${fy + 1}" rx="6" ry="7" fill="${INK}"/>
-       <circle cx="103.5" cy="${fy - 2}" r="2.2" fill="#fff"/><circle cx="143.5" cy="${fy - 2}" r="2.2" fill="#fff"/>`
-    : `<ellipse cx="100" cy="${fy}" rx="11" ry="13" fill="${INK}"/><ellipse cx="140" cy="${fy}" rx="11" ry="13" fill="${INK}"/>
-       <circle cx="104" cy="${fy - 5}" r="4.6" fill="#fff"/><circle cx="144" cy="${fy - 5}" r="4.6" fill="#fff"/>
-       <circle cx="96" cy="${fy + 5}" r="2" fill="#fff"/><circle cx="136" cy="${fy + 5}" r="2" fill="#fff"/>`;
+       <ellipse cx="${118 - ex}" cy="${fy - 6}" rx="5" ry="2.4" fill="#fff" opacity=".7" transform="rotate(-25 ${118 - ex} ${fy - 6})"/>
+       <ellipse cx="${118 + ex}" cy="${fy - 6}" rx="5" ry="2.4" fill="#fff" opacity=".7" transform="rotate(-25 ${118 + ex} ${fy - 6})"/>`
+    : `<ellipse cx="${120 - ex}" cy="${fy}" rx="9" ry="11" fill="${LINE}"/><ellipse cx="${120 + ex}" cy="${fy}" rx="9" ry="11" fill="${LINE}"/>
+       <circle cx="${123 - ex}" cy="${fy - 4}" r="4" fill="#fff"/><circle cx="${123 + ex}" cy="${fy - 4}" r="4" fill="#fff"/>
+       <circle cx="${116 - ex}" cy="${fy + 4}" r="1.8" fill="#fff"/><circle cx="${116 + ex}" cy="${fy + 4}" r="1.8" fill="#fff"/>`;
+  const ny = fy + 10;
+  const muzzle = `<ellipse cx="120" cy="${ny + 5}" rx="20" ry="12" fill="#fff" opacity=".55"/>`;
+  const nose = `<path d="M116 ${ny - 1}Q120 ${ny - 3} 124 ${ny - 1}Q122 ${ny + 3} 120 ${ny + 3}Q118 ${ny + 3} 116 ${ny - 1}Z" fill="${PINK}" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>`;
+  const mouth = solo
+    ? `<path d="M113 ${ny + 5}Q116.5 ${ny + 10} 120 ${ny + 4}Q123.5 ${ny + 10} 127 ${ny + 5}" fill="none" stroke="${LINE}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="M113 ${ny + 5}Q116.5 ${ny + 9} 120 ${ny + 4}Q123.5 ${ny + 9} 127 ${ny + 5}Q125 ${ny + 16} 120 ${ny + 16}Q115 ${ny + 16} 113 ${ny + 5}Z" fill="${LINE}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+       <path d="M116 ${ny + 13}Q120 ${ny + 9} 124 ${ny + 13}Q120 ${ny + 17} 116 ${ny + 13}Z" fill="#ff7a8a"/>`;
+  const blush = `<ellipse cx="${120 - ex - 12}" cy="${fy + 15}" rx="10" ry="5.5" fill="${PINK}" opacity=".7"/><ellipse cx="${120 + ex + 12}" cy="${fy + 15}" rx="10" ry="5.5" fill="${PINK}" opacity=".7"/>`;
+  const whiskers = `<g stroke="${LINE}" stroke-width="2" stroke-linecap="round" opacity=".55">
+      <path d="M${loaf ? 50 : 58} ${ny - 2}L${loaf ? 38 : 46} ${ny - 5}M${loaf ? 50 : 58} ${ny + 4}L${loaf ? 38 : 46} ${ny + 5}M${loaf ? 190 : 182} ${ny - 2}L${loaf ? 202 : 194} ${ny - 5}M${loaf ? 190 : 182} ${ny + 4}L${loaf ? 202 : 194} ${ny + 5}"/></g>`;
 
   const sparkle = (x: number, y: number, r: number) =>
-    `<path d="M${x} ${y - r}Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z" fill="${YEL}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    `<path d="M${x} ${y - r}Q${x + r * 0.2} ${y - r * 0.2} ${x + r} ${y}Q${x + r * 0.2} ${y + r * 0.2} ${x} ${y + r}Q${x - r * 0.2} ${y + r * 0.2} ${x - r} ${y}Q${x - r * 0.2} ${y - r * 0.2} ${x} ${y - r}Z" fill="${YEL}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>`;
 
-  const ny = fy + 17;
-  const nose = `<path d="M115 ${ny - 3}Q120 ${ny - 5} 125 ${ny - 3}Q122 ${ny + 3} 120 ${ny + 3}Q118 ${ny + 3} 115 ${ny - 3}Z" fill="${PINK}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
-  const mouth = solo
-    ? `<path d="M110 ${ny + 5}Q115 ${ny + 12} 120 ${ny + 4}Q125 ${ny + 12} 130 ${ny + 5}" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`
-    : `<path d="M110 ${ny + 5}Q115 ${ny + 10} 120 ${ny + 4}Q125 ${ny + 10} 130 ${ny + 5}Q126 ${ny + 22} 120 ${ny + 22}Q114 ${ny + 22} 110 ${ny + 5}Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-       <path d="M114 ${ny + 17}Q120 ${ny + 12} 126 ${ny + 17}Q120 ${ny + 23} 114 ${ny + 17}Z" fill="#ff7a8a"/>`;
-  const whiskers = `<g stroke="${INK}" stroke-width="2.6" stroke-linecap="round" opacity=".75">
-      <path d="M78 ${ny}L56 ${ny - 5}M78 ${ny + 6}L56 ${ny + 8}M162 ${ny}L184 ${ny - 5}M162 ${ny + 6}L184 ${ny + 8}"/></g>`;
-  const cheeks = `<ellipse cx="82" cy="${fy + 16}" rx="9" ry="5.5" fill="${PINK}" opacity=".85"/><ellipse cx="158" cy="${fy + 16}" rx="9" ry="5.5" fill="${PINK}" opacity=".85"/>`;
-  const stripes = `<g stroke="${dark}" stroke-width="4.5" stroke-linecap="round"><path d="M112 ${top + 10}L114 ${top + 22}M120 ${top + 8}V${top + 22}M128 ${top + 10}L126 ${top + 22}"/></g>`;
-
+  // ---------- accessories ----------
   const topper = planner
-    ? `<ellipse cx="122" cy="${top - 2}" rx="30" ry="12" fill="${light}" stroke="${INK}" stroke-width="4.5"/>
-       <path d="M96 ${top + 1}Q122 ${top + 9} 148 ${top + 1}" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
-       <circle cx="124" cy="${top - 16}" r="5" fill="${INK}"/>`
-    : tuft.map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`).join('') +
-      `<g transform="translate(150 ${top - 4}) rotate(14)"><path d="M1 -12L-7 2H-1L-3 12L7 -3H1Z" fill="${YEL}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g>`;
+    ? `<ellipse cx="128" cy="${top + 1}" rx="25" ry="8.5" fill="${pale}" stroke="${LINE}" stroke-width="${sw}" transform="rotate(-8 128 ${top + 1})"/>
+       <circle cx="131" cy="${top - 9}" r="3.6" fill="${LINE}"/>`
+    : `<path d="M120 ${top + 2}C112 ${top - 14} 132 ${top - 22} 124 ${top - 30}" fill="none" stroke="${LINE}" stroke-width="${sw}" stroke-linecap="round"/>
+       <g transform="translate(${loaf ? 166 : 160} ${top + (loaf ? 14 : 10)}) rotate(16) scale(.8)"><path d="M1 -12L-7 2H-1L-3 12L7 -3H1Z" fill="${YEL}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/></g>`;
 
   const phones = solo
-    ? `<path d="${band}" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
-       <path d="${band}" fill="none" stroke="${light}" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-       <rect x="44" y="${fy - 20}" width="22" height="40" rx="10" fill="${INK}"/><rect x="174" y="${fy - 20}" width="22" height="40" rx="10" fill="${INK}"/>
-       <rect x="49" y="${fy - 13}" width="5" height="18" rx="2.5" fill="${accent}"/><rect x="186" y="${fy - 13}" width="5" height="18" rx="2.5" fill="${accent}"/>`
-    : `<path d="M206 86q9 6 7 17M214 76q14 10 10 28" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
-
-  // little paw pads on the waving hand
-  const paw = solo ? '' : `<circle cx="198" cy="108" r="11" fill="${accent}" stroke="${INK}" stroke-width="4"/><circle cx="198" cy="110" r="3.4" fill="${PINK}"/>`;
+    ? `<path d="M38 ${fy}C38 ${top - 26} 202 ${top - 26} 202 ${fy}" fill="none" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/>
+       <path d="M38 ${fy}C38 ${top - 26} 202 ${top - 26} 202 ${fy}" fill="none" stroke="${pale}" stroke-width="2.5" stroke-linecap="round"/>
+       <rect x="28" y="${fy - 18}" width="20" height="34" rx="10" fill="${fillDark}" stroke="${LINE}" stroke-width="${sw}"/>
+       <rect x="192" y="${fy - 18}" width="20" height="34" rx="10" fill="${fillDark}" stroke="${LINE}" stroke-width="${sw}"/>`
+    : `<path d="${wave.arm}" stroke="${LINE}" stroke-width="${12 + 2 * sw}" stroke-linecap="round"/><path d="${wave.arm}" stroke="${fill}" stroke-width="12" stroke-linecap="round"/>
+       <circle cx="${wave.px}" cy="${wave.py}" r="11" fill="${fill}" stroke="${LINE}" stroke-width="${sw}"/>
+       <ellipse cx="${wave.px}" cy="${wave.py + 2}" rx="4" ry="3.4" fill="${PINK}"/>
+       <path d="M${wave.px + 13} ${wave.py - 14}q6 5 4 12M${wave.px + 19} ${wave.py - 23}q9 8 6 20" fill="none" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`;
 
   const glyph = GLYPHS[t?.glyph ?? 'idea'] ?? '';
+  const k = (badge.r * 2 * 0.62) / 32;
   const prop = `
-    <circle cx="${badge.x}" cy="${badge.y}" r="25" fill="#fff" stroke="${INK}" stroke-width="4.5"/>
-    <circle cx="${badge.x}" cy="${badge.y}" r="18.5" fill="${accent}"/>
-    <g transform="translate(${badge.x - 16} ${badge.y - 16})" fill="${onColor(accent)}">${glyph}</g>`;
+    <circle cx="${badge.x}" cy="${badge.y}" r="${badge.r}" fill="#fff" stroke="${LINE}" stroke-width="${sw}"/>
+    <circle cx="${badge.x}" cy="${badge.y}" r="${badge.r - 5}" fill="${accent}"/>
+    <g transform="translate(${badge.x - 16 * k} ${badge.y - 16 * k}) scale(${k})" fill="${onColor(accent)}">${glyph}</g>`;
+  const paws = solo
+    ? `<g fill="${fill}" stroke="${LINE}" stroke-width="${sw}">${hugPaws}</g>
+       <ellipse cx="${badge.x - 23}" cy="${badge.y + 3}" rx="3.4" ry="2.8" fill="${PINK}"/><ellipse cx="${badge.x + 23}" cy="${badge.y + 3}" rx="3.6" ry="3" fill="${PINK}"/>`
+    : '';
 
   const size = opts.size ? ` width="${opts.size}" height="${opts.size}"` : '';
   const title = opts.title ? `<title>${opts.title}</title>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"${size}>${title}
   <g transform="rotate(${tilt} 120 130)">
-    <ellipse cx="120" cy="224" rx="70" ry="8" fill="${INK}" opacity=".12"/>
-    <g transform="translate(0 5)" opacity=".13">${sil(INK, 16)}</g>
+    <ellipse cx="120" cy="226" rx="64" ry="7" fill="${LINE}" opacity=".1"/>
+    <g transform="translate(0 4)" opacity=".1">${sil(LINE, 16)}</g>
     ${sil('#fff', 16)}
-    ${limb(tail, 13)}
-    <g fill="${accent}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"><path d="${ear(earL)}"/><path d="${ear(earR)}"/></g>
-    <path d="${earInner(earL)}" fill="${PINK}"/><path d="${earInner(earR)}" fill="${PINK}"/>
-    <g fill="${dark}" stroke="${INK}" stroke-width="4.5">${feet}</g>
-    ${limb(armL)}
-    <path d="${body}" fill="${accent}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="120" cy="${builder ? 180 : 182}" rx="${builder ? 40 : 34}" ry="${builder ? 19 : 19}" fill="#fff" opacity=".32"/>
-    ${stripes}
-    ${limb(armR)}${paw}
-    ${cheeks}${whiskers}${eyes}${nose}${mouth}
+    <path d="${tail}" stroke="${LINE}" stroke-width="${14 + 2 * sw}" stroke-linecap="round" fill="none"/>
+    <path d="${tail}" stroke="${fill}" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <g fill="${fillDark}" stroke="${LINE}" stroke-width="${sw}">${feet}</g>
+    ${loaf ? '' : `<path d="${bodyE}" fill="${fill}" stroke="${LINE}" stroke-width="${sw}" stroke-linejoin="round"/><ellipse cx="120" cy="196" rx="20" ry="12" fill="#fff" opacity=".5"/>`}
+    <g fill="${fill}" stroke="${LINE}" stroke-width="${sw}" stroke-linejoin="round"><path d="${earL}"/><path d="${earR}"/><path d="${head}"/></g>
+    <path d="${earInL}" fill="${PINK}"/><path d="${earInR}" fill="${PINK}"/>
+    ${loaf ? `<ellipse cx="120" cy="188" rx="40" ry="14" fill="#fff" opacity=".45"/>` : ''}
+    ${muzzle}${blush}${whiskers}${eyes}${nose}${mouth}
     ${phones}
     ${topper}
-    ${!logical ? sparkle(sparkleAt[0], sparkleAt[1], 12) : ''}
-    ${prop}
+    ${!logical ? sparkle(loaf ? 32 : 34, loaf ? 70 : 60, 9) + sparkle(loaf ? 20 : 24, loaf ? 92 : 80, 5) : ''}
+    ${prop}${paws}
   </g>
 </svg>`;
 }
