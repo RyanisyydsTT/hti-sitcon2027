@@ -6,7 +6,7 @@ import { Critter } from '@/components/Critter';
 import { Icon } from '@/components/Icon';
 import { S, fmt } from '@/lib/strings';
 import { TYPES, TYPE_MAP, textColor } from '@/lib/types';
-import { STATS_URL, shareOrigin } from '@/lib/site';
+import { STATS_URL, shareOrigin, asset } from '@/lib/site';
 
 type Stats = { total: number; counts: Record<string, number> };
 
@@ -52,7 +52,7 @@ export function Booth() {
   return (
     <main className="sketch-wash relative flex min-h-dvh flex-col overflow-hidden p-6 lg:p-10">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/stickers/background.webp" alt="" aria-hidden className="sketch-img pointer-events-none absolute inset-x-0 bottom-0 w-full" />
+      <img src={asset('/stickers/background.webp')} alt="" aria-hidden className="sketch-img pointer-events-none absolute inset-x-0 bottom-0 w-full" />
       <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className="btn btn-ghost absolute right-4 top-4 z-10 min-h-10 px-4 py-1 text-sm">
         <Icon glyph="expand" size={20} />{t(S.fullscreen)}
       </button>
@@ -60,7 +60,7 @@ export function Booth() {
         {/* left: identity + QR */}
         <section className="flex flex-col">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/flag-orpheus-top.svg" alt="Hack Club" width={180} height={101} className="-mt-6 h-auto w-[180px] lg:-mt-10" />
+          <img src={asset('/brand/flag-orpheus-top.svg')} alt="Hack Club" width={180} height={101} className="-mt-6 h-auto w-[180px] lg:-mt-10" />
           <p className="mt-4 font-bold text-red">Hack Club × SITCON 2027</p>
           <h1 className="hc-title mt-1 text-5xl xl:text-6xl">What’s Your <span className="text-red">Hacker</span> Type?</h1>
           <p className="mt-2 text-xl text-[var(--soft)]">{t(S.tagline)}</p>

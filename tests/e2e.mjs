@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { serve } from '../scripts/serve.mjs';
 
-const PORT = 4319, B = `http://localhost:${PORT}`;
-const srv = await serve(path.resolve('out'), PORT);
+const BASE = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '');
+const PORT = 4319, B = `http://localhost:${PORT}${BASE}`;
+const srv = await serve(path.resolve('out'), PORT, BASE);
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
 const page = await ctx.newPage();
@@ -17,6 +18,7 @@ try {
   await page.goto(B + '/');
   await page.getByRole('link', { name: /開始測驗/ }).click();
   await page.waitForURL(/\/quiz\/$/);
+  step('base path: ' + (BASE || '(root)'));
   await page.locator('h1').waitFor();
   for (let i = 0; i < 6; i++) { await page.keyboard.press(i % 2 ? '2' : '1'); await page.waitForTimeout(450); }
   assert.match(await page.locator('text=/^7\\/15$/').innerText(), /7\/15/);

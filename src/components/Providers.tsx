@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { L, Locale } from '@/lib/hti';
+import { asset } from '@/lib/site';
 
 type Ctx = {
   locale: Locale;
@@ -22,7 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (saved === 'en' || saved === 'zh') setLoc(saved);
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => {});
     }
   }, []);
 

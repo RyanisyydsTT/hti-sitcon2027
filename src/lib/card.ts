@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { critterSVG } from './critter';
 import { DIMENSIONS, type Locale, type Result } from './hti';
 import { TYPE_MAP, TYPES, onColor, shade } from './types';
+import { asset } from './site';
 
 export type CardFormat = 'story' | 'post' | 'og';
 export const CARD_SIZE: Record<CardFormat, [number, number]> = { story: [1080, 1920], post: [1080, 1080], og: [1200, 630] };
@@ -202,7 +203,7 @@ export async function renderCard({ code, pct, locale, url, format }: CardInput):
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  const flag = await loadImage('/brand/flag-orpheus-top.svg');
+  const flag = await loadImage(asset('/brand/flag-orpheus-top.svg'));
 
   if (!code) { await drawDefaultOG(ctx, W, H, flag, locale); return canvas; }
 

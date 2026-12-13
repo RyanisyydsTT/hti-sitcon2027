@@ -3,6 +3,7 @@ import { useApp } from './Providers';
 import { Icon } from './Icon';
 import { S } from '@/lib/strings';
 import { RESOURCES, type HackerType, textColor } from '@/lib/types';
+import { asset } from '@/lib/site';
 
 function Section({ title, icon, color, children }: { title: string; icon: string; color: string; children: React.ReactNode }) {
   return (
@@ -54,7 +55,7 @@ export function TypeProfile({ type, personal = false }: { type: HackerType; pers
         <div className="p-6">
           <h2 className="hc-title flex items-center gap-2 text-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/icon-rounded.svg" alt="" width={36} height={36} className="h-9 w-9" />
+            <img src={asset('/brand/icon-rounded.svg')} alt="" width={36} height={36} className="h-9 w-9" />
             {t(S.resourcesTitle)}
           </h2>
           <p className="mt-3 text-[var(--soft)]">{t(S.hcLead)}</p>

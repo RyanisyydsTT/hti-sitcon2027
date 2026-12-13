@@ -150,7 +150,9 @@ It's a static site: build command `npm run build`, output directory `out`.
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | **Set this in production**, e.g. `https://hackertype.example.org`. Used for canonical/OG URLs, the sitemap and `og-render`. Share links and card QR codes use the live origin at runtime. |
 | `NEXT_PUBLIC_STATS_URL` | Optional booth stats worker URL. |
+| `NEXT_PUBLIC_BASE_PATH` | Sub-path when not served from a domain root (GitHub Pages project sites). Set automatically by the workflow. Test locally with `NEXT_PUBLIC_BASE_PATH=/x npm run build`, then `NEXT_PUBLIC_BASE_PATH=/x npm run e2e`. |
 
+- **GitHub Pages (set up):** `.github/workflows/deploy.yml` tests, builds and deploys on every push to `main` (or run it by hand under Actions). It reads the Pages URL and sub-path (e.g. `/hti-sitcon2027`) from `actions/configure-pages` and passes them as `NEXT_PUBLIC_BASE_PATH` / `NEXT_PUBLIC_SITE_URL`, so all assets, links, the service worker and share QR codes work under the sub-path. Repo settings → Pages → Source must be **GitHub Actions**. Optional: add `NEXT_PUBLIC_STATS_URL` as a repository *variable* for booth stats. With a custom domain, the base path becomes empty automatically.
 - **Cloudflare Pages:** framework preset "None", build command `npm run build`, output `out`, Node 22+. `public/_headers` sets caching (`sw.js` is never cached).
 - **Vercel:** import the repo; `output: 'export'` is detected. `vercel.json` sets the same headers.
 - **Anything else** (GitHub Pages, Nginx, S3): upload `out/`. Serve with trailing-slash URLs (`/types/BLIP/index.html`).

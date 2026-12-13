@@ -10,6 +10,7 @@ import { S } from '@/lib/strings';
 import { TYPES, textColor } from '@/lib/types';
 import { DIMENSIONS, QUESTION_COUNT } from '@/lib/hti';
 import { clearProgress, loadProgress, loadResult } from '@/lib/storage';
+import { asset } from '@/lib/site';
 
 const HERO = ['BLSH', 'ECIP', 'BCSP', 'ELIH', 'BCIH', 'ELSP'];
 
@@ -36,12 +37,12 @@ export function Landing() {
         {/* ---------- hero ---------- */}
         <section className="sketch-wash relative -mt-20 overflow-hidden px-5 pb-10 pt-28 sm:pt-32">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/stickers/background.webp" alt="" aria-hidden className="sketch-img pointer-events-none absolute inset-x-0 bottom-0 w-full" />
+          <img src={asset('/stickers/background.webp')} alt="" aria-hidden className="sketch-img pointer-events-none absolute inset-x-0 bottom-0 w-full" />
           {/* real Hack Club stickers, scattered like hackclub.com */}
-          <Sticker src="/stickers/hero_sticker2.webp" className="left-[3%] top-[30%] hidden w-24 -rotate-12 lg:block xl:w-28" delay="0s" />
-          <Sticker src="/stickers/hero_sticker7.webp" className="right-[3%] top-[24%] hidden w-24 rotate-12 lg:block xl:w-28" delay="-2s" />
-          <Sticker src="/stickers/hero_sticker4.webp" className="bottom-[26%] left-[6%] hidden w-32 rotate-6 lg:block" delay="-1s" />
-          <Sticker src="/stickers/hero_sticker5.webp" className="bottom-[28%] right-[7%] hidden w-24 -rotate-6 lg:block" delay="-3s" />
+          <Sticker src={asset('/stickers/hero_sticker2.webp')} className="left-[3%] top-[30%] hidden w-24 -rotate-12 lg:block xl:w-28" delay="0s" />
+          <Sticker src={asset('/stickers/hero_sticker7.webp')} className="right-[3%] top-[24%] hidden w-24 rotate-12 lg:block xl:w-28" delay="-2s" />
+          <Sticker src={asset('/stickers/hero_sticker4.webp')} className="bottom-[26%] left-[6%] hidden w-32 rotate-6 lg:block" delay="-1s" />
+          <Sticker src={asset('/stickers/hero_sticker5.webp')} className="bottom-[28%] right-[7%] hidden w-24 -rotate-6 lg:block" delay="-3s" />
 
           <div className="relative mx-auto max-w-3xl text-center">
             <p className="inline-flex animate-rise items-center gap-2 rounded-full bg-[var(--sheet)] px-4 py-1.5 text-sm font-bold shadow-[inset_0_0_0_2px_var(--line)]">
@@ -143,10 +144,10 @@ export function Landing() {
         <section className="mx-auto mt-16 max-w-5xl px-5">
           <div className="card relative overflow-hidden p-6 sm:p-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/stickers/creature1.webp" alt="" aria-hidden className="pointer-events-none absolute -right-10 -top-6 w-56 opacity-90 sm:w-80" />
+            <img src={asset('/stickers/creature1.webp')} alt="" aria-hidden className="pointer-events-none absolute -right-10 -top-6 w-56 opacity-90 sm:w-80" />
             <div className="relative max-w-xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/hackClubLogoRed.svg" alt="Hack Club" width={150} height={53} className="h-auto w-[150px]" />
+              <img src={asset('/brand/hackClubLogoRed.svg')} alt="Hack Club" width={150} height={53} className="h-auto w-[150px]" />
               <h2 className="hc-title mt-4 text-3xl sm:text-4xl">{t(S.whatIsHC)}</h2>
               <p className="mt-3 text-lg text-[var(--soft)]">{t(S.hcIntro)}</p>
               <ul className="mt-5 flex flex-wrap gap-2">

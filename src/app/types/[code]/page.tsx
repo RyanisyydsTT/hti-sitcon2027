@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/site';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ALL_CODES, isCode } from '@/lib/hti';
@@ -15,9 +16,9 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const description = `${t.tagline.zh} ${t.description.zh.slice(0, 80)}…`;
   return {
     title, description,
-    alternates: { canonical: `/types/${code}/` },
-    openGraph: { title, description, images: [{ url: `/og/${code}.png`, width: 1200, height: 630 }] },
-    twitter: { card: 'summary_large_image', title, description, images: [`/og/${code}.png`] },
+    alternates: { canonical: `${SITE_URL}/types/${code}/` },
+    openGraph: { title, description, images: [{ url: `${SITE_URL}/og/${code}.png`, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', title, description, images: [`${SITE_URL}/og/${code}.png`] },
   };
 }
 

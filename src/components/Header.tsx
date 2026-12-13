@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useApp } from './Providers';
 import { Icon } from './Icon';
 import { S } from '@/lib/strings';
+import { asset } from '@/lib/site';
 
 export function Header({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, t, theme, toggleTheme } = useApp();
@@ -13,7 +14,7 @@ export function Header({ compact = false }: { compact?: boolean }) {
       </a>
       <a href="https://hackclub.com/" className="block origin-top-left transition-transform hover:-rotate-3" aria-label="Hack Club">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/flag-orpheus-top.svg" alt="" width={compact ? 112 : 140} height={compact ? 63 : 79} className="block h-auto" style={{ width: compact ? 112 : 140 }} />
+        <img src={asset('/brand/flag-orpheus-top.svg')} alt="" width={compact ? 112 : 140} height={compact ? 63 : 79} className="block h-auto" style={{ width: compact ? 112 : 140 }} />
       </a>
       <div className="mt-3 flex items-center gap-2">
         {!compact && (
