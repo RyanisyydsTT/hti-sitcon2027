@@ -107,7 +107,7 @@ Four dimensions, always in this order:
 
 Each type has a description, strengths, challenges, three project ideas and three Hack Club resources (`src/lib/types.ts`), in both languages.
 
-**Mascots** (`src/lib/critter.ts`) are 16 original chibi cats in one art direction: soft pastel fills, rounded outlines, white sticker border. Each letter changes a visible trait: **B** round mochi-loaf cat / **E** big-head sitting cat; **L** little round glasses / **C** sparkly eyes and sparkles; **I** headphones and hugging its prop / **S** waving paw with an open smile; **P** tiny beret / **H** ahoge curl and a lightning sticker. Each type adds its own accent colour and a Hack Club icon prop. They render as SVG, so the DOM and the canvas export use the same art.
+**Mascots** (`src/lib/critter.ts`) are 16 original cats drawn in the style of hackclub.com's illustrations: wobbly hand-drawn ink lines (seeded jitter, so each render is identical) over flat colour printed slightly off-register. Each cat is its own character, with a body shape (sitting, loaf, standing, stretched, fluffy), coat (tabby, calico, tuxedo, colour-point, spotted, starry), expression, hat and an object it's busy with: the Architect's blueprint, the Detective's magnifier, the Game Director's gamepad, the Wildcard juggling dice. The type's accent colour is the fur colour. They render as SVG, so the DOM and the canvas export use the same art.
 
 ## Sharing
 
