@@ -2,7 +2,7 @@
 // Drawn directly with canvas primitives instead of screenshotting DOM, so output is
 // pixel-exact, works offline, and never misses fonts or images.
 import QRCode from 'qrcode';
-import { critterSVG } from './critter';
+import { mascotSrc } from './mascots';
 import { DIMENSIONS, type Locale, type Result } from './hti';
 import { TYPE_MAP, TYPES, onColor, shade } from './types';
 import { asset } from './site';
@@ -48,7 +48,12 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return p;
 }
 const critterImg = (code: string) =>
-  loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(critterSVG(code, { size: 1000 })));
+  loadImage(mascotSrc(code));
+/** Draw an image letterboxed ("contain") into a square box, keeping its aspect ratio. */
+function drawContain(ctx: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, size: number) {
+  const w = im.naturalWidth || size, h = im.naturalHeight || size, k = size / Math.max(w, h);
+  ctx.drawImage(im, x + (size - w * k) / 2, y + (size - h * k) / 2, w * k, h * k);
+}
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -129,7 +134,7 @@ function artWindow(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-w * 0.09, -Math.max(w, h)); ctx.lineTo(w * 0.09, -Math.max(w, h)); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  ctx.drawImage(critter, x + w / 2 - size / 2, y + h * 0.53 - size / 2, size, size);
+  drawContain(ctx, critter, x + w / 2 - size / 2, y + h * 0.53 - size / 2, size);
   ctx.save();
   rr(ctx, x, y, w, h, r); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
   ctx.restore();
@@ -295,7 +300,7 @@ async function drawDefaultOG(ctx: CanvasRenderingContext2D, W: number, H: number
   const ims = await Promise.all(picks.map(critterImg));
   ims.forEach((im, i) => {
     const col = i % 3, row = Math.floor(i / 3);
-    ctx.drawImage(im, 626 + col * 152 + (row ? 40 : 0), 96 + row * 210 + (col % 2 ? 26 : 0), 168, 168);
+    drawContain(ctx, im, 626 + col * 152 + (row ? 40 : 0), 96 + row * 210 + (col % 2 ? 26 : 0), 168);
   });
 }
 

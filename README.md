@@ -2,7 +2,7 @@
 
 **16 personalities. Infinite things to build.** · 16 種人格，無限種創作可能。
 
-An MBTI-inspired personality quiz for the **Hack Club booth at SITCON 2027** (Taiwan). Visitors scan a QR code, answer 15 quick scenarios (about 2 minutes), meet their hacker type (one of 16 original mascots), share a generated character card, and show the result to booth staff for a SITCON scavenger hunt (大地遊戲) puzzle piece.
+An MBTI-inspired personality quiz for the **Hack Club booth at SITCON 2027** (Taiwan). Visitors scan a QR code, answer 15 quick scenarios (about 2 minutes), meet their hacker type (each with a Hack Club Orpheus or Heidi mascot), share a generated character card, and show the result to booth staff for a SITCON scavenger hunt (大地遊戲) puzzle piece.
 
 > Just for fun: the Hacker Type Indicator (HTI) is not a scientifically validated psychological assessment, and no type is better than another.
 
@@ -44,7 +44,6 @@ src/
     types/Gallery.tsx            All 16 types (filterable by letter)
     types/[code]/TypeDetail.tsx  Per-type detail page
     booth/Booth.tsx              Fullscreen booth display (QR, live distribution)
-    critters/[file]/route.ts     Emits /critters/CODE.svg at build time
     og-render/                   Build helper used by scripts/gen-og.mjs
     manifest.ts, sitemap.ts, robots.ts
   components/                    Header, Footer, Critter, Icon, DimensionBars, TypeProfile, ShareStudio, TallyConsent, Providers (locale + theme)
@@ -52,7 +51,7 @@ src/
     hti.ts                       Dimensions, the 15 questions, scoring, share-param encoding
     types.ts                     The 16 personalities + Hack Club resources (bilingual)
     strings.ts                   UI copy (zh / en)
-    critter.ts                   Original mascot generator (SVG)
+    mascots.ts                   Type code → official mascot image
     card.ts                      Canvas renderer for share cards and OG images
     storage.ts                   localStorage helpers
     glyphs.ts                    Generated Hack Club icon subset
@@ -107,7 +106,7 @@ Four dimensions, always in this order:
 
 Each type has a description, strengths, challenges, three project ideas and three Hack Club resources (`src/lib/types.ts`), in both languages.
 
-**Mascots** (`src/lib/critter.ts`) are 16 original cats drawn in the style of hackclub.com's illustrations: wobbly hand-drawn ink lines (seeded jitter, so each render is identical) over flat colour printed slightly off-register. Each cat is its own character, with a body shape (sitting, loaf, standing, stretched, fluffy), coat (tabby, calico, tuxedo, colour-point, spotted, starry), expression, hat and an object it's busy with: the Architect's blueprint, the Detective's magnifier, the Game Director's gamepad, the Wildcard juggling dice. The type's accent colour is the fur colour. They render as SVG, so the DOM and the canvas export use the same art.
+**Mascots** are Hack Club's own characters, Orpheus the dinosaur and Heidi the raccoon, using official Hack Club artwork (mostly from the MIT-licensed sticker catalogue `hackclub/stickers-v3`, plus Summer of Making, hackclub.com and Waypoint). Each type gets the image that best fits its description. The files live in `public/mascots/CODE.webp`, trimmed, resized to 600×600 and centred; `src/lib/mascots.ts` maps a type code to its file, and both the pages and the canvas share cards use them. Sources for every image are in [`public/mascots/CREDITS.md`](public/mascots/CREDITS.md). To swap one, replace its WebP.
 
 ## Sharing
 
@@ -167,7 +166,8 @@ Semantic headings and landmarks, a skip link, visible focus rings, 44px+ touch t
 
 | Asset | Source | License / terms |
 |---|---|---|
-| Code, mascot artwork (`critter.ts`), copy | This repo | MIT (see `LICENSE`) |
+| Code, copy | This repo | MIT (see `LICENSE`) |
+| Orpheus & Heidi mascot images (`public/mascots/`) | Hack Club and its artists | See `public/mascots/CREDITS.md` |
 | Hack Club flag, logo, rounded icon (`public/brand/`) | [hackclub.com/brand](https://hackclub.com/brand/) | © Hack Club, used per the brand guidelines for a Hack Club community event. Not covered by MIT |
 | Stickers, creature and sketch background (`public/stickers/`) | hackclub.com | © Hack Club and the artists. Hack Club community use only |
 | Phantom Sans (`public/fonts/PhantomSans-*`) | Hack Club's brand typeface | Licensed to Hack Club; fine for Hack Club projects. If you fork this outside Hack Club, swap it for an open font |
