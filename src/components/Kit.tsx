@@ -28,7 +28,8 @@ function camera(sheet: HTMLElement, win: HTMLElement) {
     if (!w || !h) return;
     const top = win.getBoundingClientRect().top - sheet.parentElement!.getBoundingClientRect().top;
     const css = (v: View) => `translate(${(w / 2 - v.x * v.s).toFixed(2)}px, ${(top + h / 2 - v.y * v.s).toFixed(2)}px) scale(${v.s.toFixed(4)})`;
-    const to = frame(parts[i].box as unknown as Box, { w, h }, SHEET, [0.55, Math.min(2.2, Math.max(1.2, h / 150))]);
+    const closest = w >= 900 ? (1.3 * w) / SHEET.w : Math.min(2.2, Math.max(1.2, h / 150)); // on a computer always most of the sheet: up close the lines get heavy
+    const to = frame(parts[i].box as unknown as Box, { w, h }, SHEET, [0.55, closest]);
     const t = trip && trip.run.playState === 'running' ? (performance.now() - trip.start) / trip.ms : 1, under = t < 1; // answered before the last trip was over: go on from there
     const from = under ? trip!.at(t) : view ?? { x: SHEET.w / 2, y: SHEET.h / 2, s: Math.max(w / SHEET.w, h / SHEET.h) }; // the first trip starts with the whole sheet
     trip?.run.cancel(); trip = null; view = to; sheet.style.transform = css(to);
