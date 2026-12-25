@@ -3,9 +3,13 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { useApp } from '@/components/Providers';
 import { Critter } from '@/components/Critter';
+import { Edge } from '@/components/Edge';
+import { FoilCard } from '@/components/FoilCard';
 import { Icon } from '@/components/Icon';
+import { Lockup } from '@/components/Lockup';
+import { Phrases } from '@/components/Phrases';
 import { S, fmt } from '@/lib/strings';
-import { TYPES, TYPE_MAP, textColor } from '@/lib/types';
+import { TYPES, TYPE_MAP } from '@/lib/types';
 import { STATS_URL, shareOrigin, asset } from '@/lib/site';
 
 type Stats = { total: number; counts: Record<string, number> };
@@ -21,7 +25,7 @@ export function Booth() {
     const u = shareOrigin() + '/';
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUrl(u);
-    QRCode.toString(u, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1f2140', light: '#ffffff' } }).then(setQr);
+    QRCode.toString(u, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#17171d', light: '#ffffff' } }).then(setQr);
   }, []);
 
   useEffect(() => {
@@ -49,68 +53,72 @@ export function Booth() {
   const max = Math.max(1, ...rows.map((r) => r.n));
   const top = stats && stats.total > 0 ? TYPE_MAP[rows[0].ty.code] : null;
 
+  // --u scales the whole screen with the monitor, so the QR code is never cut off
   return (
-    <main className="sketch-wash relative flex min-h-dvh flex-col overflow-hidden p-6 lg:p-10">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={asset('/stickers/background.webp')} alt="" aria-hidden className="sketch-img pointer-events-none absolute inset-x-0 bottom-0 w-full" />
-      <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className="btn btn-ghost absolute right-4 top-4 z-10 min-h-10 px-4 py-1 text-sm">
-        <Icon glyph="expand" size={20} />{t(S.fullscreen)}
-      </button>
-      <div className="relative grid flex-1 gap-8 lg:grid-cols-[minmax(320px,1fr)_2fr]">
-        {/* left: identity + QR */}
-        <section className="flex flex-col">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset('/brand/flag-orpheus-top.svg')} alt="Hack Club" width={180} height={101} className="-mt-6 h-auto w-[180px] lg:-mt-10" />
-          <p className="mt-4 font-bold text-red">Hack Club × SITCON 2027</p>
-          <h1 className="hc-title mt-1 text-5xl xl:text-6xl">What’s Your <span className="text-red">Hacker</span> Type?</h1>
-          <p className="mt-2 text-xl text-[var(--soft)]">{t(S.tagline)}</p>
-          <div className="mt-6 flex items-center gap-5">
-            <div className="w-56 flex-none rounded-3xl border-[3px] border-ink bg-white p-3 shadow-[0_6px_0_#1f2140] xl:w-72 [&>svg]:h-auto [&>svg]:w-full"
-              role="img" aria-label={`QR code: ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
-            <div>
-              <p className="text-2xl font-bold">{t(S.scanToPlay)}</p>
-              <p className="mt-2 font-mono text-[var(--soft)]">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
-            </div>
-          </div>
-          {STATS_URL && (
-            <div className="mt-8 grid grid-cols-2 gap-4">
-              <div className="card p-5">
-                <p className="text-sm font-bold uppercase tracking-widest text-muted">{locale === 'zh' ? '參與人數' : 'Participants'}</p>
-                <p className="mt-1 text-6xl font-bold tabular-nums">{stats?.total ?? '—'}</p>
-                <p className="text-sm text-[var(--soft)]">{fmt(t(S.participants), { n: stats?.total ?? 0 })}</p>
-              </div>
-              <div className="card flex items-center gap-3 p-5">
-                {top ? (
-                  <>
-                    <Critter code={top.code} className="h-20 w-20 flex-none animate-bob" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold uppercase tracking-widest text-muted">{t(S.mostCommon)}</p>
-                      <p className="text-3xl font-bold">{top.code}</p>
-                      <p className="truncate text-sm">{t(top.name)}</p>
-                    </div>
-                  </>
-                ) : <p className="text-[var(--soft)]">{t(S.noData)}</p>}
+    <main className={`booth bigcard flex min-h-dvh flex-col ${STATS_URL ? 'booth-stats' : ''}`}>
+      <Edge light="#ec3750" dark="#ec3750" />
+      <div className="field hero flex flex-1 flex-col p-6 wide:p-[calc(2.5*var(--u))] wide:pr-0" style={{ borderRadius: 'clamp(12px, 1.6vw, 22px)' }}>
+        <i className="tone tone-round tone-flag" aria-hidden />
+        <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className="btn btn-dark absolute right-5 top-5 z-10 min-h-12 px-4 text-base">
+          <Icon glyph="expand" size={24} />{t(S.fullscreen)}
+        </button>
+        <div className="grid flex-1 grid-rows-[auto_1fr] gap-10 wide:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] wide:grid-rows-none wide:gap-14">
+          {/* left: identity + QR */}
+          <section className="flex flex-col justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset('/brand/flag-orpheus-top.svg')} alt="Hack Club" width={280} height={158} className="absolute left-6 top-0 h-auto w-[max(150px,calc(13*var(--u)))] wide:left-[calc(2.5*var(--u))]" />
+            <p className="heavy mt-[calc(3rem+5*var(--u))] text-[max(1.25rem,calc(1.67*var(--u)))] wide:mt-[calc(4.5*var(--u))]">Hack Club × SITCON 2027</p>
+            <h1 className="mt-[calc(1.6*var(--u))] pr-4 min-[700px]:max-w-[calc(47*var(--u))]">
+              <span className="sr-only">What’s Your Hacker Type?</span>
+              <Lockup />
+            </h1>
+            <p className="heavy mt-[calc(1.4*var(--u))] text-[max(1.25rem,calc(1.67*var(--u)))]">{t(S.tagline)}</p>
+            <div className="mt-[calc(1.9*var(--u))] flex flex-wrap items-center gap-[calc(1rem+1.1*var(--u))] min-[700px]:flex-nowrap">
+              <div className="w-[max(15rem,calc(18.5*var(--u)))] wide:w-[calc(18.5*var(--u))] flex-none rounded-[10px] bg-white p-3 [&>svg]:h-auto [&>svg]:w-full"
+                role="img" aria-label={`QR code: ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
+              <div>
+                <p className="heavy text-[max(1.75rem,calc(2.2*var(--u)))]"><Phrases>{t(S.scanToPlay)}</Phrases></p>
+                <p className="mt-[calc(0.8*var(--u))] text-[max(1.125rem,calc(1.25*var(--u)))] font-bold">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
               </div>
             </div>
-          )}
-        </section>
+            {STATS_URL && (
+              <div className="mt-[calc(2*var(--u))] grid max-w-[calc(47*var(--u))] grid-cols-2 gap-6">
+                <div>
+                  <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{locale === 'zh' ? '參與人數' : 'Participants'}</p>
+                  <p className="display mt-1 text-[max(3rem,calc(4.2*var(--u)))] tabular-nums">{stats?.total ?? '—'}</p>
+                  <p className="mt-1 text-[max(0.875rem,calc(1.05*var(--u)))] font-bold">{fmt(t(S.participants), { n: stats?.total ?? 0 })}</p>
+                </div>
+                <div className="flex items-center gap-5">
+                  {top ? (
+                    <>
+                      <FoilCard code={top.code} className="w-[max(5.5rem,calc(7*var(--u)))] flex-none" />
+                      <div className="min-w-0">
+                        <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(S.mostCommon)}</p>
+                        <p className="display mt-1 text-[max(1.5rem,calc(2.2*var(--u)))]">{top.code}</p>
+                        <p className="heavy truncate text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(top.name)}</p>
+                      </div>
+                    </>
+                  ) : <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(S.noData)}</p>}
+                </div>
+              </div>
+            )}
+          </section>
 
-        {/* right: distribution or gallery */}
-        <section className="card p-5 lg:p-7">
+          {/* right: distribution or gallery */}
           {STATS_URL ? (
-            <>
-              <h2 className="hc-title text-2xl">{locale === 'zh' ? '16 種類型分布' : 'Distribution of the 16 types'}</h2>
-              {error && <p className="mt-1 text-sm text-red">{t(S.tallyFail)}</p>}
-              <ul className="mt-4 grid gap-1.5" aria-hidden>
-                {rows.map(({ ty, n }, i) => (
-                  <li key={ty.code} className="grid grid-cols-[2.5rem_4rem_1fr_3rem] items-center gap-2" title={`${ty.code} ${t(ty.name)}: ${n}`}>
-                    <Critter code={ty.code} className="h-10 w-10" />
-                    <span className="font-bold tracking-wider">{ty.code}</span>
-                    <span className="relative h-6">
-                      <span className="absolute inset-y-0 left-0 rounded-r transition-[width] duration-700"
-                        style={{ width: `${(n / max) * 100}%`, minWidth: n ? 4 : 0, background: i === 0 && n ? '#ec3750' : 'var(--soft)', opacity: i === 0 && n ? 1 : 0.55 }} />
+            <section className="slab my-auto p-6 wide:mr-[calc(2.5*var(--u))] wide:p-[calc(2*var(--u))]">
+              <h2 className="display text-[max(1.75rem,calc(2.2*var(--u)))]">{locale === 'zh' ? '16 種類型分布' : 'Distribution of the 16 types'}</h2>
+              {error && <p className="mt-2 font-bold text-red">{t(S.tallyFail)}</p>}
+              <ul className="mt-[calc(1.2*var(--u))] grid gap-[calc(0.35*var(--u))]" aria-hidden>
+                {rows.map(({ ty, n }) => (
+                  <li key={ty.code} className="grid grid-cols-[2.75rem_5.5rem_1fr_3.5rem] items-center gap-3 text-[max(1rem,calc(1.15*var(--u)))]" title={`${ty.code} ${t(ty.name)}: ${n}`}>
+                    <Critter code={ty.code} className="h-[max(1.75rem,calc(2.4*var(--u)))] w-11" />
+                    <span className="display">{ty.code}</span>
+                    <span className="relative h-[calc(1.9*var(--u))]">
+                      <span className="absolute inset-y-0 left-0 transition-[width] duration-700"
+                        style={{ width: `${(n / max) * 100}%`, minWidth: n ? 14 : 0, background: ty.color, clipPath: 'polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%)' }} />
                     </span>
-                    <span className="text-right font-bold tabular-nums">{n}</span>
+                    <span className="display text-right tabular-nums">{n}</span>
                   </li>
                 ))}
               </ul>
@@ -118,22 +126,21 @@ export function Booth() {
                 <caption>{locale === 'zh' ? '各類型人數' : 'Count per type'}</caption>
                 <tbody>{rows.map(({ ty, n }) => <tr key={ty.code}><th>{ty.code} {t(ty.name)}</th><td>{n}</td></tr>)}</tbody>
               </table>
-            </>
+            </section>
           ) : (
-            <>
-              <p className="mb-4 rounded-xl bg-[var(--sunken)] p-3 text-sm text-[var(--soft)]">{t(S.statsOff)}</p>
-              <ul className="grid grid-cols-4 gap-3">
-                {TYPES.map((ty) => (
-                  <li key={ty.code} className="text-center">
-                    <Critter code={ty.code} className="mx-auto aspect-square w-full max-w-36 animate-bob" />
-                    <span className="block font-bold tracking-widest" style={{ color: textColor(ty.color) }}>{ty.code}</span>
-                    <span className="block text-sm">{t(ty.name)}</span>
-                  </li>
+            <section className="wall-window">
+              {/* all 16, on three slanted columns that keep moving */}
+              <div className="wall">
+                {[TYPES.slice(0, 6), TYPES.slice(6, 11), TYPES.slice(11)].map((set, c) => (
+                  <ul key={c}>
+                    {[...set, ...set].map((ty, i) => <li key={i} aria-hidden={i >= set.length || undefined}><FoilCard code={ty.code} eager label={i < set.length ? `${ty.code} ${t(ty.name)}` : undefined} /></li>)}
+                  </ul>
                 ))}
-              </ul>
-            </>
+              </div>
+              <p className="absolute bottom-2 right-4 z-10 max-w-sm bg-[var(--field)] px-3 py-2 text-right text-sm font-bold wide:-bottom-6">{t(S.statsOff)}</p>
+            </section>
           )}
-        </section>
+        </div>
       </div>
     </main>
   );

@@ -1,28 +1,33 @@
 'use client';
 import Link from 'next/link';
+import { Outlined } from '@/components/Outlined';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '@/components/Providers';
+import { Edge } from '@/components/Edge';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { Critter } from '@/components/Critter';
+import { HeroCard } from '@/components/HeroCard';
+import { Phrases } from '@/components/Phrases';
 import { Icon } from '@/components/Icon';
 import { DimensionBars } from '@/components/DimensionBars';
 import { TypeProfile } from '@/components/TypeProfile';
 import { ShareStudio } from '@/components/ShareStudio';
 import { TallyConsent } from '@/components/TallyConsent';
 import { S } from '@/lib/strings';
-import { decodePct, defaultPct, DIMENSIONS, type Result } from '@/lib/hti';
-import { TYPE_MAP, onColor } from '@/lib/types';
+import { decodePct, defaultPct, type Result } from '@/lib/hti';
+import { ground, tint } from '@/lib/look';
+import { TYPE_MAP } from '@/lib/types';
 import { clearProgress, loadResult, type SavedResult } from '@/lib/storage';
 
 export function ResultView({ code }: { code: string }) {
   const { t, locale } = useApp();
   const router = useRouter();
   const type = TYPE_MAP[code];
-  const [state, setState] = useState<{ mine: boolean; pct: Result['pct']; hasScores: boolean; saved: SavedResult | null; reveal: boolean } | null>(null);
+  const [state, setState] = useState<{ mine: boolean; pct: Result['pct']; hasScores: boolean; saved: SavedResult | null; reveal: boolean; covered: boolean } | null>(null);
 
-  useEffect(() => {
+  // before the first paint, or the page would show for a moment and give the result away before the reveal
+  useLayoutEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const saved = loadResult();
     const fromUrl = decodePct(code, q.get('s'));
@@ -30,80 +35,72 @@ export function ResultView({ code }: { code: string }) {
     const pct = fromUrl ?? (mine ? saved!.pct : defaultPct(code));
     const reveal = q.get('reveal') === '1' && mine && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ mine, pct, hasScores: !!fromUrl || mine, saved: mine ? saved : null, reveal });
+    setState({ mine, pct, hasScores: !!fromUrl || mine, saved: mine ? saved : null, reveal, covered: reveal });
     if (q.has('reveal')) { q.delete('reveal'); history.replaceState(null, '', `${location.pathname}${q.size ? '?' + q : ''}`); }
   }, [code]);
 
   const retake = () => { clearProgress(); router.push('/quiz/'); };
-  const fg = onColor(type.color);
 
   return (
-    <>
-      <Header />
-      {state?.reveal && <Reveal code={code} onDone={() => setState((s) => (s ? { ...s, reveal: false } : s))} />}
-      <main id="main" className="mx-auto max-w-4xl px-4 pb-6 sm:px-6">
+    <div className="tint" style={tint(type.color)}>
+      <Edge light={ground(type.color).bg} />
+      <Header onField />
+      {state?.reveal && <Reveal code={code} onLeave={() => setState((s) => (s ? { ...s, covered: false } : s))} onDone={() => setState((s) => (s ? { ...s, reveal: false, covered: false } : s))} />}
+      <main id="main">
         {/* hero */}
-        <section className="relative mt-2 overflow-hidden rounded-[32px] border-[3px] border-ink px-5 pb-8 pt-6 text-center shadow-[0_8px_0_#1f2140] sm:px-10"
-          style={{ background: type.color, color: fg }}>
-          <div className="dots pointer-events-none absolute inset-0 opacity-15" aria-hidden />
-          <p className="relative text-sm font-bold uppercase tracking-widest opacity-90">
-            {state && !state.mine ? t(S.theyAre) : t(S.youAre)}
-          </p>
-          <Critter code={code} label={`${t(type.name)} (${code})`} className="relative mx-auto mt-2 aspect-square w-60 animate-pop sm:w-72" />
-          <h1 className="relative">
-            <span className="flex justify-center gap-1.5 sm:gap-2" aria-label={code}>
-              {code.split('').map((l, i) => (
-                <span key={i} className="grid h-16 w-14 place-items-center rounded-2xl border-[3px] border-ink bg-white text-4xl font-bold text-ink shadow-[0_5px_0_#1f2140] sm:h-20 sm:w-16 sm:text-5xl"
-                  style={{ animation: `flip .5s ${0.1 * i}s both` }} title={t(DIMENSIONS[i].a === l ? DIMENSIONS[i].aName : DIMENSIONS[i].bName)} aria-hidden>
-                  {l}
-                </span>
-              ))}
-            </span>
-            <span className="hc-title mt-5 block text-4xl sm:text-5xl">{t(type.name)}</span>
-            <span className="mt-1 block text-lg font-normal opacity-85">{locale === 'zh' ? type.name.en : type.name.zh}</span>
-          </h1>
-          <p className="relative mx-auto mt-4 max-w-xl text-xl font-bold">{locale === 'zh' ? `「${t(type.tagline)}」` : `“${t(type.tagline)}”`}</p>
+        <section data-under="first" className="field edge-bottom -mt-20 px-4 pb-[calc(var(--cut)+5.5rem)] pt-28 text-center sm:pt-24">
+          <i className="tone tone-round" aria-hidden />
+          <p className="display text-[1.625rem] sm:text-4xl">{state && !state.mine ? t(S.theyAre) : t(S.youAre)}</p>
+          <div className="stand mt-6 sm:mt-9">
+            {[code.slice(0, 2), code.slice(2)].map((two, k) => <Outlined silent key={k} className="giant">{two}</Outlined>)}
+            <HeroCard code={code} hold={state?.covered} label={`${t(type.name)} (${code})`} className="slam w-[min(76vw,19.5rem)] sm:w-[21.5rem]" />
+          </div>
+          <h1 className="sr-only">{code} {t(type.name)} {locale === 'zh' ? type.name.en : type.name.zh}</h1>
+          <p className="sr-only">{locale === 'zh' ? `「${t(type.tagline)}」` : `“${t(type.tagline)}”`}</p>
         </section>
 
-        {state?.mine && state.saved && <StaffPanel at={state.saved.at} code={code} />}
+        <div className="mx-auto max-w-4xl px-4 sm:px-6">
+          {state?.mine && state.saved && <StaffPanel at={state.saved.at} code={code} />}
 
-        {state && !state.mine && (
-          <section className="mt-6 flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-red/60 bg-red/5 p-5 text-center sm:flex-row sm:text-left">
-            <p className="flex-1 font-bold">{t(S.sharedNote)}</p>
-            <Link href="/quiz/" className="btn btn-red">{t(S.takeQuiz)} <Icon glyph="view-forward" size={26} /></Link>
-          </section>
-        )}
-
-        <div className="mt-6 grid gap-5">
-          {state && (
-            <section className="card p-6">
-              <h2 className="hc-title text-2xl">{t(state.hasScores ? S.scores : S.typicalScores)}</h2>
-              <div className="mt-5"><DimensionBars code={code} pct={state.pct} color={type.color} animate /></div>
+          {state && !state.mine && (
+            <section className="slab relative z-10 -mt-[4.5rem] flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
+              <p className="heavy flex-1 text-xl sm:text-2xl"><Phrases>{t(S.sharedNote)}</Phrases></p>
+              <Link href="/quiz/" className="btn btn-red min-h-16 px-8 text-xl">{t(S.takeQuiz)} <Icon glyph="view-forward" size={28} className="go" /></Link>
             </section>
           )}
-          {state?.mine && <ShareStudio code={code} pct={state.pct} />}
-          <TypeProfile type={type} personal={!!state?.mine} />
-          {state?.mine && <TallyConsent code={code} />}
 
-          <nav className="card grid gap-3 p-5 sm:grid-cols-2" aria-label="actions">
-            <a href="https://hackclub.com/" className="btn btn-red"><Icon glyph="view-forward" size={24} />{t(S.exploreHC)}</a>
-            {state?.mine ? (
-              <button type="button" onClick={() => document.getElementById('share-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn btn-dark">
-                <Icon glyph="share" size={24} />{t(S.shareBtn)} / {t(S.download)}
-              </button>
-            ) : (
-              <Link href="/quiz/" className="btn btn-dark"><Icon glyph="view-forward" size={24} />{t(S.takeQuiz)}</Link>
+          <div className="mt-14 grid gap-16 sm:mt-20 sm:gap-24">
+            {state && (
+              <section>
+                <h2 className="display text-[2rem] sm:text-5xl">{t(state.hasScores ? S.scores : S.typicalScores)}</h2>
+                <div className="mt-7 sm:mt-10"><DimensionBars code={code} pct={state.pct} color={type.color} animate /></div>
+              </section>
             )}
-            <button type="button" onClick={retake} className="btn btn-ghost"><Icon glyph="view-reload" size={24} />{t(S.retake)}</button>
-            <Link href="/types/" className="btn btn-ghost"><Icon glyph="grid" size={24} />{t(S.viewAll)}</Link>
-          </nav>
+            {state?.mine && <ShareStudio code={code} pct={state.pct} wait={state.reveal} />}
+            <TypeProfile type={type} personal={!!state?.mine} />
+            {state?.mine && <TallyConsent code={code} />}
+
+            <nav className="grid gap-3 sm:grid-cols-2" aria-label="actions">
+              <a href="https://hackclub.com/" className="btn btn-red min-h-16"><Icon glyph="view-forward" size={26} />{t(S.exploreHC)}</a>
+              {state?.mine ? (
+                <button type="button" onClick={() => document.getElementById('share-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn btn-dark min-h-16">
+                  <Icon glyph="share" size={26} />{t(S.shareBtn)} / {t(S.download)}
+                </button>
+              ) : (
+                <Link href="/quiz/" className="btn btn-dark min-h-16"><Icon glyph="view-forward" size={26} />{t(S.takeQuiz)}</Link>
+              )}
+              <button type="button" onClick={retake} className="btn btn-ghost min-h-16"><Icon glyph="view-reload" size={26} />{t(S.retake)}</button>
+              <Link href="/types/" className="btn btn-ghost min-h-16"><Icon glyph="grid" size={26} />{t(S.viewAll)}</Link>
+            </nav>
+          </div>
         </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
 
+/** What visitors show at the booth: made to be recognised from across the table, with a running clock so a screenshot will not do. */
 function StaffPanel({ at, code }: { at: number; code: string }) {
   const { t, locale } = useApp();
   const [now, setNow] = useState(() => Date.now());
@@ -111,56 +108,65 @@ function StaffPanel({ at, code }: { at: number; code: string }) {
   const when = new Date(at).toLocaleString(locale === 'zh' ? 'zh-TW' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const clock = new Date(now).toLocaleTimeString(locale === 'zh' ? 'zh-TW' : 'en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   return (
-    <section className="relative mt-6 overflow-hidden rounded-3xl border-[3px] border-dashed border-green bg-green/10 p-5 sm:p-6" aria-labelledby="staff-title">
-      <div className="flex items-start gap-4">
-        <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-green text-white shadow-[0_4px_0_#1f9d7a]"><Icon glyph="checkmark" size={38} /></span>
-        <div className="flex-1">
-          <h2 id="staff-title" className="hc-title text-2xl">{t(S.staffTitle)}</h2>
-          <p className="mt-1 font-bold">{t(S.staffBody)}</p>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--soft)]">
+    <section className="ticket relative z-10 -mt-[4.5rem]" aria-labelledby="staff-title">
+      <div className="ticket-top">
+        <h2 id="staff-title" className="display text-[clamp(1.375rem,6.6vw,1.75rem)] sm:text-[2.75rem]"><Phrases>{t(S.staffTitle)}</Phrases></h2>
+        <Icon glyph="checkmark" size={64} className="ticket-check" />
+        <p className="text-[1.0625rem] font-bold leading-snug sm:text-xl"><Phrases>{t(S.staffBody)}</Phrases></p>
+      </div>
+      <div className="ticket-stub">
+        <div className="min-w-0">
+          <p className="display text-[1.75rem] tabular-nums sm:text-[2.75rem]" aria-hidden>{clock}</p>
+          <p className="mt-1.5 flex flex-wrap gap-x-4 text-[0.9375rem] font-bold text-[var(--slab-soft)] sm:text-base">
             <span>✓ {t(S.staffDone)}</span>
-            <span>{t(S.completedAt)}：{when}</span>
-            <span className="font-mono tabular-nums" aria-hidden>{clock}</span>
+            <span>{t(S.completedAt)}{locale === 'zh' ? '：' : ': '}{when}</span>
           </p>
         </div>
+        <span className="stamp display" aria-hidden>{code} ✓</span>
       </div>
-      <span className="pointer-events-none mt-3 inline-block rounded-xl border-4 border-red px-3 py-1 text-xl font-bold tracking-widest text-red opacity-80 sm:absolute sm:right-5 sm:top-4 sm:mt-0"
-        style={{ animation: 'stamp .6s .4s both' }} aria-hidden>
-        {code} ✓
-      </span>
     </section>
   );
 }
 
-function Reveal({ code, onDone }: { code: string; onDone: () => void }) {
+/** The new card is dealt over the page. onLeave: it starts to fade; onDone: it is gone. */
+function Reveal({ code, onLeave, onDone }: { code: string; onLeave: () => void; onDone: () => void }) {
   const type = TYPE_MAP[code];
   const { t } = useApp();
-  useEffect(() => { const id = setTimeout(onDone, 3200); return () => clearTimeout(id); }, [onDone]);
-  const bits = Array.from({ length: 18 }, (_, i) => {
-    const a = (i / 18) * Math.PI * 2;
-    return { dx: Math.cos(a) * (140 + (i % 3) * 50), dy: Math.sin(a) * (140 + (i % 4) * 40), rot: (i * 47) % 360,
-      c: ['#ec3750', '#ff8c37', '#f1c40f', '#33d6a6', '#338eda', '#a633d6'][i % 6], s: i % 2 ? 'rounded-full' : 'rounded-sm' };
-  });
+  const [leaving, setLeaving] = useState(false);
+  const card = useRef<HTMLDivElement>(null), calls = useRef({ onLeave, onDone });
+  useEffect(() => { calls.current = { onLeave, onDone }; });
+  useEffect(() => {
+    // leaving: the card grows into the one on the page, which takes over at the same place and angle
+    const fly = setTimeout(() => {
+      const from = card.current?.getBoundingClientRect(), to = document.querySelector('.stand > .foil-hero')?.getBoundingClientRect();
+      setLeaving(true);
+      if (!from || !to) return;
+      card.current!.animate({ transform: ['none', `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width})`] }, { duration: FLIGHT, easing: 'cubic-bezier(.45,0,.15,1)', fill: 'forwards' });
+      card.current!.animate({ opacity: [1, 0] }, { delay: FLIGHT, duration: BLEND, fill: 'forwards' });
+    }, 2850), a = setTimeout(() => calls.current.onLeave(), 2850 + FLIGHT - 60), b = setTimeout(() => calls.current.onDone(), 2850 + FLIGHT + BLEND + 30);
+    return () => { clearTimeout(fly); clearTimeout(a); clearTimeout(b); };
+  }, []);
+  const skip = () => { calls.current.onLeave(); setTimeout(() => calls.current.onDone(), 60); }; // the card on the page needs a moment to draw
   return (
-    <div className="fixed inset-0 z-50 grid cursor-pointer place-items-center" style={{ background: type.color, animation: 'fadeout .5s 2.7s both' }}
-      onClick={onDone} role="presentation">
-      <div className="text-center" style={{ color: onColor(type.color) }}>
-        <p className="text-lg font-bold opacity-80">{t(S.youAre)}</p>
-        <div className="mt-3 flex justify-center gap-2">
-          {code.split('').map((l, i) => (
-            <span key={i} className="grid h-20 w-16 place-items-center rounded-2xl border-[3px] border-ink bg-white text-5xl font-bold text-ink shadow-[0_6px_0_#1f2140]"
-              style={{ animation: `flip .45s ${0.25 + i * 0.3}s both` }}>{l}</span>
-          ))}
+    <div className="tint fixed inset-0 z-50 grid cursor-pointer place-items-center overflow-hidden text-[var(--on)]" style={tint(type.color)} onClick={skip} role="presentation">
+      <div className="field !absolute inset-0" style={leaving ? { animation: 'fadeout .36s .2s both' } : undefined} aria-hidden>
+        <i className="tone tone-round" style={{ animation: 'closein 1.1s 1.1s cubic-bezier(.16,1,.3,1) both' }} />
+      </div>
+      <div className="relative text-center">
+        <div style={leaving ? { animation: 'fadeout .16s both' } : undefined}>
+          <p className="display text-[1.625rem] sm:text-4xl">{t(S.youAre)}</p>
+          <div className="mt-5 flex justify-center gap-[0.12em] text-[5.25rem] sm:text-[8rem]">
+            {code.split('').map((l, i) => (
+              <span key={i} className="inline-block" style={{ animation: `letter .4s ${0.15 + i * 0.2}s cubic-bezier(.2,.9,.3,1) both` }}><Outlined>{l}</Outlined></span>
+            ))}
+          </div>
         </div>
-        <div className="relative mx-auto mt-6 h-56 w-56">
-          {bits.map((b, i) => (
-            <span key={i} className={`absolute left-1/2 top-1/2 h-4 w-4 ${b.s}`}
-              style={{ background: b.c, ['--dx' as string]: `${b.dx}px`, ['--dy' as string]: `${b.dy}px`, ['--rot' as string]: `${b.rot}deg`, animation: `burst 1s 1.55s cubic-bezier(.1,.7,.3,1) both` }} />
-          ))}
-          <div style={{ animation: 'pop .6s 1.5s cubic-bezier(.3,1.5,.5,1) both' }}><Critter code={code} className="h-56 w-56" /></div>
+        <div ref={card} className="mx-auto mt-8 w-52 sm:w-60" style={{ animation: 'land .9s .95s cubic-bezier(.16,1,.3,1) both' }}>
+          <HeroCard code={code} mode="deal" delay={950} />
         </div>
-        <p className="hc-title mt-4 text-4xl" style={{ animation: 'rise .5s 1.9s both' }}>{t(type.name)}</p>
+        <p className="sr-only">{t(type.name)}</p>
       </div>
     </div>
   );
 }
+const FLIGHT = 600, BLEND = 180; // ms

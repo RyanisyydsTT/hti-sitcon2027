@@ -3,25 +3,29 @@ import { useApp } from './Providers';
 import { DIMENSIONS, type Result } from '@/lib/hti';
 import { onColor } from '@/lib/types';
 
+/** One row per letter pair: the bar is cut where the answers fell, on the same slant as the rest of the site. */
 export function DimensionBars({ code, pct, color, animate = false }: { code: string; pct: Result['pct']; color: string; animate?: boolean }) {
   const { t } = useApp();
   return (
-    <ul className="space-y-4">
+    <ul className="grid gap-7 sm:gap-9">
       {DIMENSIONS.map((d, i) => {
         const aWin = code[i] === d.a;
         const win = aWin ? pct[i] : 100 - pct[i];
         const label = `${t(d.label)}: ${aWin ? t(d.aShort) : t(d.bShort)} ${win}%`;
+        const side = (letter: string, name: string, on: boolean, right?: boolean) => (
+          <span className={`flex items-end gap-2 leading-none ${right ? 'flex-row-reverse' : ''} ${on ? '' : 'text-soft'}`}>
+            <b className="display text-[2.5rem] leading-[0.9] sm:text-6xl sm:leading-[0.9]">{letter}</b><span className="heavy text-lg leading-none sm:text-2xl">{name}</span>
+          </span>
+        );
         return (
           <li key={d.id} aria-label={label}>
-            <div className="mb-1 flex items-baseline justify-between text-sm" aria-hidden>
-              <span className={aWin ? 'font-bold' : 'text-muted'}><b className="mr-1">{d.a}</b>{t(d.aShort)}</span>
-              <span className="text-xs uppercase tracking-widest text-muted">{t(d.label)}</span>
-              <span className={!aWin ? 'font-bold' : 'text-muted'}>{t(d.bShort)}<b className="ml-1">{d.b}</b></span>
+            <div className="grid grid-cols-[1fr_auto] items-end sm:grid-cols-[1fr_auto_1fr]" aria-hidden>
+              {side(d.a, t(d.aShort), aWin)}
+              <span className="font-bold leading-none text-soft max-sm:order-first max-sm:col-span-2 max-sm:mb-3">{t(d.label)}</span>
+              {side(d.b, t(d.bShort), !aWin, true)}
             </div>
-            <div className={`relative flex h-7 overflow-hidden rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_2px_var(--line)] ${aWin ? '' : 'justify-end'}`} aria-hidden>
-              <div className="flex h-full items-center rounded-full px-3 text-xs font-bold"
-                style={{ width: `${Math.max(win, 14)}%`, background: color, color: onColor(color), justifyContent: aWin ? 'flex-start' : 'flex-end',
-                  animation: animate ? `grow .9s ${0.15 * i + 0.3}s cubic-bezier(.2,.8,.2,1) both` : undefined, transformOrigin: aWin ? 'left' : 'right' }}>
+            <div className={`bar mt-2.5 ${aWin ? '' : 'bar-r'}`} aria-hidden>
+              <div className="display" style={{ width: `${Math.max(win, 20)}%`, background: color, color: onColor(color), animation: animate ? `grow .9s ${0.12 * i + 0.3}s cubic-bezier(.16,1,.3,1) both` : undefined }}>
                 {win}%
               </div>
             </div>

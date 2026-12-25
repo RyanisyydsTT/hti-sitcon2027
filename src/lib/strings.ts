@@ -78,6 +78,7 @@ export const S = {
   holdSteps: { zh: '① 長按上面的圖片\n② 選「分享」或「儲存圖片」\n③ 打開 Instagram →「限時動態」選這張圖\n結果連結已複製，可以加「連結」貼紙貼上！',
     en: '① Press and hold the image above\n② Tap “Share” or “Save image”\n③ In Instagram, add it to your Story\nYour result link is copied: add a Link sticker and paste it!' },
   close: { zh: '關閉', en: 'Close' },
+  flipCard: { zh: '翻面', en: 'flip the card' },
   holdTip: { zh: '小技巧：長按圖片就能儲存或分享', en: 'Tip: press and hold the image to save or share it' },
   shareBtn: { zh: '分享我的結果', en: 'Share My Result' },
   download: { zh: '下載角色卡', en: 'Download Personality Card' },

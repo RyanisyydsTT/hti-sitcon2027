@@ -19,7 +19,8 @@ async function copyText(text: string) {
 
 const isPhone = () => typeof window !== 'undefined' && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches);
 
-export function ShareStudio({ code, pct }: { code: string; pct: Result['pct'] }) {
+/** `wait`: the reveal is still playing, so the pictures are drawn after it (they take long enough to make it stutter). */
+export function ShareStudio({ code, pct, wait = false }: { code: string; pct: Result['pct']; wait?: boolean }) {
   const { t, locale } = useApp();
   const type = TYPE_MAP[code];
   const [format, setFormat] = useState<CardFormat>('story');
@@ -34,6 +35,7 @@ export function ShareStudio({ code, pct }: { code: string; pct: Result['pct'] })
   const caption = fmt(t(S.caption), { name: t(type.name), code, url: home });
 
   useEffect(() => {
+    if (wait) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBlobs({});
@@ -51,7 +53,7 @@ export function ShareStudio({ code, pct }: { code: string; pct: Result['pct'] })
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, pct.join(), locale]);
+  }, [code, pct.join(), locale, wait]);
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -113,58 +115,56 @@ export function ShareStudio({ code, pct }: { code: string; pct: Result['pct'] })
   }, [blobs.story, code, resultLink, say, t]);
 
   return (
-    <section className="card p-5 sm:p-7" aria-labelledby="share-title">
-      <h2 id="share-title" className="hc-title flex items-center gap-2 text-2xl"><Icon glyph="share" size={30} className="text-red" />{t(S.shareTitle)}</h2>
-      <p className="mt-1 text-[var(--soft)]">{t(S.shareSub)}</p>
+    <section aria-labelledby="share-title">
+      <h2 id="share-title" className="display scroll-mt-6 text-[2rem] sm:text-5xl">{t(S.shareTitle)}</h2>
+      <p className="mt-3 text-lg text-soft">{t(S.shareSub)}</p>
 
-      <div role="group" aria-label="format" className="mt-4 inline-flex rounded-full bg-[var(--sunken)] p-1 shadow-[inset_0_0_0_1.5px_var(--line)]">
+      <div role="group" aria-label="format" className="mt-5 inline-flex bg-[var(--sunken)]">
         {(['story', 'post'] as const).map((fm) => (
-          <button key={fm} type="button" aria-pressed={format === fm} onClick={() => setFormat(fm)}
-            className={`min-h-10 rounded-full px-4 text-sm font-bold ${format === fm ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--soft)]'}`}>
+          <button key={fm} type="button" aria-pressed={format === fm} onClick={() => setFormat(fm)} className="tab min-h-13 px-6 text-base font-bold">
             {t(fm === 'story' ? S.story : S.post)}
           </button>
         ))}
       </div>
 
-      <div className="mt-5 flex flex-col items-center gap-6 md:flex-row md:items-start">
-        <div className="flex flex-none flex-col items-center gap-2">
-        <div className={`relative grid flex-none place-items-center overflow-hidden rounded-2xl bg-[var(--sunken)] ${format === 'story' ? 'aspect-[9/16] w-56 sm:w-64' : 'aspect-square w-72 sm:w-80'}`}>
-          {current ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={current.url} alt={fmt(t(S.cardAlt), { name: t(type.name), code })} className="h-full w-full object-contain animate-pop" />
-          ) : (
-            <span className="p-4 text-center text-sm text-muted" role="status">{t(S.generating)}</span>
-          )}
-        </div>
-        <p className="text-center text-xs text-muted md:hidden">{t(S.holdTip)}</p>
+      <div className="mt-6 flex flex-col items-center gap-7 md:flex-row md:items-start md:gap-10">
+        <div className="flex flex-none flex-col items-center gap-3">
+          <div className={`relative grid flex-none place-items-center overflow-hidden rounded-[10px] bg-[var(--sunken)] ${format === 'story' ? 'aspect-[9/16] w-[min(72vw,17.5rem)] sm:w-[20rem]' : 'aspect-square w-[min(90vw,21rem)] sm:w-[22rem]'}`}>
+            {current ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={current.url} alt={fmt(t(S.cardAlt), { name: t(type.name), code })} className="in h-full w-full object-contain" />
+            ) : (
+              <span className="p-4 text-center font-bold text-soft" role="status">{t(S.generating)}</span>
+            )}
+          </div>
+          <p className="text-center text-[0.9375rem] text-soft md:hidden">{t(S.holdTip)}</p>
         </div>
         <div className="grid w-full gap-3">
-          <button type="button" onClick={shareToIG} disabled={!blobs.story}
-            className="btn text-lg text-white shadow-[0_6px_0_#8a2a6e] [background:linear-gradient(45deg,#f9ce34,#ee2a7b_45%,#6228d7)]">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+          <button type="button" onClick={shareToIG} disabled={!blobs.story} className="btn btn-red min-h-[4.5rem] text-xl">
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
             {t(S.igBtn)}
           </button>
-          <button type="button" onClick={share} disabled={!current} className="btn btn-red text-lg"><Icon glyph="share" size={26} />{t(S.shareBtn)}</button>
-          <button type="button" onClick={download} disabled={!current} className="btn btn-dark"><Icon glyph="download" size={26} />{t(S.download)}</button>
+          <button type="button" onClick={share} disabled={!current} className="btn btn-dark min-h-16 text-lg"><Icon glyph="share" size={28} />{t(S.shareBtn)}</button>
+          <button type="button" onClick={download} disabled={!current} className="btn btn-dark min-h-16 text-lg"><Icon glyph="download" size={28} />{t(S.download)}</button>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={async () => say((await copyText(resultLink)) ? t(S.copied) : resultLink)} className="btn btn-ghost px-3 text-sm"><Icon glyph="link" size={22} />{t(S.copyLink)}</button>
-            <button type="button" onClick={async () => say((await copyText(caption)) ? t(S.copied) : caption)} className="btn btn-ghost px-3 text-sm"><Icon glyph="copy" size={22} />{t(S.copyCaption)}</button>
+            <button type="button" onClick={async () => say((await copyText(resultLink)) ? t(S.copied) : resultLink)} className={`btn btn-ghost px-2 ${locale === 'zh' ? 'text-base' : 'gap-1 text-[0.9375rem]'}`}><Icon glyph="link" size={24} />{t(S.copyLink)}</button>
+            <button type="button" onClick={async () => say((await copyText(caption)) ? t(S.copied) : caption)} className={`btn btn-ghost px-2 ${locale === 'zh' ? 'text-base' : 'gap-1 text-[0.9375rem]'}`}><Icon glyph="copy" size={24} />{t(S.copyCaption)}</button>
           </div>
-          <pre className="whitespace-pre-wrap rounded-2xl bg-[var(--sunken)] p-4 font-sans text-sm text-[var(--soft)] shadow-[inset_0_0_0_1.5px_var(--line)]">{caption}</pre>
+          <pre className="mt-1 whitespace-pre-wrap font-sans text-[0.9375rem] text-soft">{caption}</pre>
         </div>
       </div>
       {hold && (
         <div role="dialog" aria-modal="true" aria-labelledby="hold-title" onClick={() => setHold(null)}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#17171d]/95 p-5 text-white backdrop-blur-sm">
-          <h3 id="hold-title" className="hc-title text-2xl">{t(S.holdTitle)}</h3>
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-ink p-5 text-white">
+          <h3 id="hold-title" className="display text-center text-[1.75rem]">{t(S.holdTitle)}</h3>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={hold} alt={fmt(t(S.cardAlt), { name: t(type.name), code })} onClick={(e) => e.stopPropagation()}
-            className="max-h-[58vh] w-auto max-w-full rounded-2xl shadow-2xl [-webkit-touch-callout:default] [user-select:auto]" />
-          <p className="max-w-sm whitespace-pre-line text-center text-base leading-relaxed">{t(S.holdSteps)}</p>
-          <button type="button" onClick={() => setHold(null)} className="btn btn-ghost min-w-32 bg-white text-ink">{t(S.close)}</button>
+            className="max-h-[56vh] w-auto max-w-full rounded-[10px] [-webkit-touch-callout:default] [user-select:auto]" />
+          <p className="max-w-sm whitespace-pre-line text-center font-bold leading-relaxed">{t(S.holdSteps)}</p>
+          <button type="button" onClick={() => setHold(null)} className="btn btn-white min-w-36">{t(S.close)}</button>
         </div>
       )}
-      <p role="status" aria-live="polite" className={`fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-[var(--fg)] px-5 py-3 text-center text-sm font-bold text-[var(--bg)] shadow-lg transition-all ${toast ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>
+      <p role="status" aria-live="polite" className={`fixed bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-[10px] bg-[var(--fg)] px-5 py-3.5 text-center font-bold text-[var(--bg)] transition-all ${toast ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>
         {toast}
       </p>
     </section>

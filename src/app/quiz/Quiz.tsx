@@ -3,8 +3,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/components/Providers';
+import { Edge } from '@/components/Edge';
 import { Icon } from '@/components/Icon';
-import { Critter } from '@/components/Critter';
+import { HeroCard } from '@/components/HeroCard';
+import { Phrases } from '@/components/Phrases';
+import { ground, tint } from '@/lib/look';
+import { TYPES } from '@/lib/types';
 import { S, fmt } from '@/lib/strings';
 import { QUESTIONS, QUESTION_COUNT, score, encodePct, type Answers } from '@/lib/hti';
 import { loadProgress, saveProgress, clearProgress, saveResult } from '@/lib/storage';
@@ -86,62 +90,54 @@ export function Quiz() {
 
   const q = QUESTIONS[index];
   const answered = answers.filter((a) => a !== null).length;
-  const pct = Math.round(((done ? QUESTION_COUNT : answered) / QUESTION_COUNT) * 100);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="tint field flex min-h-dvh flex-col transition-colors duration-500" style={tint(TYPES[index].color)}>
+      <i className="tone tone-round tone-low transition-colors duration-500" aria-hidden />
+      <Edge light={done ? '#17171d' : ground(TYPES[index].color).bg} />
       {/* top bar */}
-      <div className="sticky top-0 z-10 bg-[var(--bg)]/90 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
+      <div className="sticky top-0 z-10 bg-[var(--field)] px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))] transition-colors duration-500 sm:px-5">
+        <div className="mx-auto flex max-w-2xl items-center gap-2">
           {index > 0 ? (
-            <button type="button" onClick={back} className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]" aria-label={t(S.back)}>
-              <Icon glyph="view-back" size={28} />
+            <button type="button" onClick={back} className="grid h-12 w-12 flex-none place-items-center" aria-label={t(S.back)}>
+              <Icon glyph="view-back" size={38} />
             </button>
           ) : (
-            <Link href="/" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]" aria-label={t(S.exit)}>
-              <Icon glyph="view-close" size={28} />
+            <Link href="/" className="grid h-12 w-12 flex-none place-items-center" aria-label={t(S.exit)}>
+              <Icon glyph="view-close" size={38} />
             </Link>
           )}
-          <div className="flex-1">
-            <div className="h-3.5 overflow-hidden rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]"
-              role="progressbar" aria-label={t(S.progressLabel)} aria-valuemin={0} aria-valuemax={QUESTION_COUNT} aria-valuenow={done ? QUESTION_COUNT : answered}>
-              <div className="h-full rounded-full bg-red transition-[width] duration-500 ease-out" style={{ width: `${Math.max(pct, 3)}%` }} />
-            </div>
+          <div className="cells flex-1" role="progressbar" aria-label={t(S.progressLabel)} aria-valuemin={0} aria-valuemax={QUESTION_COUNT} aria-valuenow={done ? QUESTION_COUNT : answered}>
+            {answers.map((a, i) => <i key={i} data-on={done || a !== null || undefined} data-now={i === index || undefined} />)}
           </div>
-          <span className="w-14 flex-none text-right font-bold tabular-nums" aria-hidden>{index + 1}/{QUESTION_COUNT}</span>
-          <button type="button" onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')} className="h-11 flex-none rounded-full px-3 text-sm font-bold shadow-[inset_0_0_0_1.5px_var(--line)]"
+          <span className="heavy w-[3.25rem] flex-none text-right text-lg tabular-nums" aria-hidden>{index + 1}/{QUESTION_COUNT}</span>
+          <button type="button" onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')} className="h-12 flex-none px-2 font-bold"
             aria-label={t(S.lang)} lang={locale === 'zh' ? 'en' : 'zh-Hant-TW'}>
             {locale === 'zh' ? 'EN' : '中文'}
           </button>
         </div>
       </div>
 
-      <main id="main" className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-10 pt-4">
+      <main id="main" className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pb-8 pt-4 sm:justify-center sm:px-5 sm:pb-16">
         <p className="sr-only" aria-live="polite">{fmt(t(S.of), { n: index + 1, total: QUESTION_COUNT })}</p>
         {ready && (
-          <div key={index} className="flex flex-1 flex-col" style={{ animation: `${dir > 0 ? 'qin' : 'qback'} .38s cubic-bezier(.2,.8,.2,1) both` }}>
-            <div className="mt-2 flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-red text-white shadow-[0_4px_0_#b52539]"><Icon glyph={q.icon} size={30} /></span>
-              <span className="text-sm font-bold uppercase tracking-widest text-muted">{fmt(t(S.question), { n: index + 1 })}</span>
-            </div>
-            <h1 ref={headingRef} tabIndex={-1} className="hc-title mt-4 text-[1.85rem] leading-tight outline-none sm:text-4xl">{t(q.prompt)}</h1>
+          <div key={index} className="flex flex-1 flex-col sm:flex-none" style={{ animation: `${dir > 0 ? 'qin' : 'qback'} .38s cubic-bezier(.2,.8,.2,1) both` }}>
+            <p className="heavy flex items-center gap-2 text-xl"><Icon glyph={q.icon} size={38} />{fmt(t(S.question), { n: index + 1 })}</p>
+            <h1 ref={headingRef} tabIndex={-1} className="heavy mt-3 text-[clamp(1.5rem,7vw,1.875rem)] outline-none sm:text-[2.75rem]"><Phrases>{t(q.prompt)}</Phrases></h1>
 
-            <div className="mt-7 grid gap-4" role="group" aria-label={t(q.prompt)}>
+            <div className="duel mt-7 flex-1 sm:mt-9 sm:flex-none" role="group" aria-label={t(q.prompt)}>
               {q.options.map((o, i) => {
                 const sel = picked === i || (picked === null && answers[index] === i);
                 return (
-                  <button key={i} type="button" onClick={() => choose(i as 0 | 1)} aria-pressed={answers[index] === i}
-                    className={`group flex min-h-24 w-full items-center gap-4 rounded-3xl border-[3px] p-5 text-left text-lg font-bold leading-snug transition-all duration-150 active:scale-[.98] sm:text-xl
-                      ${sel ? 'border-red bg-red text-white shadow-[0_5px_0_#b52539]' : 'border-[var(--line)] bg-[var(--sheet)] shadow-[0_5px_0_var(--line)] hover:-translate-y-0.5 hover:border-red'}`}>
-                    <span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-base ${sel ? 'bg-white text-red' : 'bg-[var(--sunken)] text-[var(--soft)] shadow-[inset_0_0_0_2px_var(--line)] group-hover:text-red'}`}>
-                      {sel ? <Icon glyph="checkmark" size={26} /> : i + 1}
-                    </span>
-                    <span>{t(o.text)}</span>
+                  <button key={i} type="button" onClick={() => choose(i as 0 | 1)} aria-pressed={answers[index] === i} data-on={sel || undefined}
+                    className={`pick ${i ? 'duel-b' : 'duel-a'}`}>
+                    <span className="pick-n">{sel ? <Icon glyph="checkmark" size={56} /> : i + 1}</span>
+                    <span className="text-balance"><Phrases>{t(o.text)}</Phrases></span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-auto hidden pt-10 text-center text-sm text-muted sm:block">{t(S.keyHint)}</p>
+            <p className="mt-8 hidden text-center font-bold sm:block">{t(S.keyHint)}</p>
           </div>
         )}
       </main>
@@ -152,19 +148,14 @@ export function Quiz() {
 }
 
 function Calculating({ label }: { label: string }) {
-  const codes = ['BLSH', 'ECIP', 'ELIH', 'BCSP'];
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--bg)]" role="status" aria-live="assertive">
+    <div className="field hero-dark fixed inset-0 z-50 grid place-items-center" role="status" aria-live="assertive">
+      <i className="tone tone-round" aria-hidden />
       <div className="text-center">
-        <div className="relative mx-auto h-40 w-40">
-          {codes.map((c, i) => (
-            <div key={c} className="absolute inset-0" style={{ animation: `cycle 1.2s ${i * 0.3}s infinite both` }}>
-              <Critter code={c} className="h-full w-full" />
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xl font-bold">{label}</p>
+        <HeroCard code={SHUFFLE} mode="spin" className="mx-auto w-52 sm:w-60" />
+        <p className="heavy mt-10 text-2xl">{label}</p>
       </div>
     </div>
   );
 }
+const SHUFFLE = ['BLSH', 'ECIP', 'ELIH', 'BCSP'];

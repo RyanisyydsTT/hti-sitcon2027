@@ -4,16 +4,18 @@
 import { chromium } from 'playwright';
 import { mkdir, writeFile, copyFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp'; // comes with Next.js
 import { serve } from './serve.mjs';
 const server = await serve(path.resolve('out'), 4317);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }); // WebGL for the foil, also without a GPU
 const page = await browser.newPage();
 await page.goto('http://localhost:4317/og-render/');
 await page.waitForFunction(() => window.__og, null, { timeout: 60000 });
 const og = await page.evaluate(() => window.__og);
 for (const dir of ['public/og', 'out/og']) await mkdir(dir, { recursive: true });
 for (const [k, v] of Object.entries(og)) {
-  const buf = Buffer.from(v.split(',')[1], 'base64');
+  // under 300 KB each: chat apps skip bigger previews
+  const buf = await sharp(Buffer.from(v.split(',')[1], 'base64')).png({ palette: true, quality: 88, effort: 9 }).toBuffer();
   await writeFile(`public/og/${k}.png`, buf); await writeFile(`out/og/${k}.png`, buf);
 }
 // PWA / touch icons from the official rounded Hack Club icon

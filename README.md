@@ -29,8 +29,9 @@ Requires Node 22+ (tests use Node's built-in TypeScript stripping). `npm run e2e
 | Script | What it does |
 |---|---|
 | `npm run build` | `next build` (static export) → `scripts/gen-sw.mjs` writes a precaching service worker |
-| `npm run og` | Renders the 17 Open Graph images (`public/og/*.png`) and PWA icons from the built site. Re-run after changing types or card design, then build again |
-| `npm run fonts` | Re-subsets the Chinese font to the characters used in `src/`. **Re-run whenever Chinese copy changes** (needs `pip install fonttools brotli`) |
+| `npm run og` | Renders the 17 Open Graph images (`public/og/*.png`, under 200 KB each) and PWA icons from the built site. Re-run after changing types or card design, then build again |
+| `npm run fonts` | Re-subsets the two typefaces to the characters used in `src/`. **Re-run whenever Chinese copy changes** (needs `pip install fonttools brotli`) |
+| `python3 scripts/letters.py` · `lockup.py` | Redraw the outlined letters and the headline as SVG paths (`src/lib/letters.ts`, `src/lib/lockup.ts`). Only needed for new big letters or a new headline |
 | `npm run glyphs` | Re-extracts the Hack Club icons the app uses into `src/lib/glyphs.ts`. Re-run after using a new icon name |
 
 ## Project structure
@@ -47,12 +48,16 @@ src/
     og-render/                   Build helper used by scripts/gen-og.mjs
     manifest.ts, sitemap.ts, robots.ts
   components/                    Header, Footer, Critter, Icon, DimensionBars, TypeProfile, ShareStudio, TallyConsent, Providers (locale + theme)
+                                 HeroCard (the big 3D card), FoilCard (small cards), Outlined + Lockup (outlined lettering), Phrases (line breaks), Edge (the colour behind the phone's status bar and toolbar)
   lib/
     hti.ts                       Dimensions, the 15 questions, scoring, share-param encoding
     types.ts                     The 16 personalities + Hack Club resources (bilingual)
     strings.ts                   UI copy (zh / en)
     mascots.ts                   Type code → official mascot image
     card.ts                      Canvas renderer for share cards and OG images
+    foil.ts                      WebGL2 foil card: geometry, light and rainbow
+    card-live.ts, foil-stage.ts  Drives the big card (drag, flip, tilt) and all small cards on a page
+    look.ts                      Page colours from a type's accent colour
     storage.ts                   localStorage helpers
     glyphs.ts                    Generated Hack Club icon subset
 scripts/                         gen-sw, gen-og, serve, subset-font, extract-glyphs
@@ -108,9 +113,11 @@ Each type has a description, strengths, challenges, three project ideas and thre
 
 **Mascots** are Hack Club's own characters, Orpheus the dinosaur and Heidi the raccoon, using official Hack Club artwork (mostly from the MIT-licensed sticker catalogue `hackclub/stickers-v3`, plus Summer of Making, hackclub.com and Waypoint). Each type gets the image that best fits its description. The files live in `public/mascots/CODE.webp`, trimmed, resized to 600×600 and centred; `src/lib/mascots.ts` maps a type code to its file, and both the pages and the canvas share cards use them. Sources for every image are in [`public/mascots/CREDITS.md`](public/mascots/CREDITS.md). To swap one, replace its WebP.
 
+**Cards** are real 3D objects drawn with WebGL2 (`src/lib/foil.ts`). `public/cards/` has, per type and language, the printed face (`BLIP-zh.webp`), a map of where the foil and gloss are (`BLIP-zh-map.webp`), smaller versions of both (`-s`) and the groove directions (`BLIP.bin`). Without WebGL the flat picture is shown instead. The words on a card are part of its picture, so a changed name or tagline needs a new card picture.
+
 ## Sharing
 
-The share studio (`src/components/ShareStudio.tsx` + `src/lib/card.ts`) draws collectible cards on a canvas (no DOM screenshots). It waits for fonts with `document.fonts.load`, then draws the mascot SVG, the Hack Club flag, a QR code (drawn module by module) and the dimension bars, so exports always contain the right fonts and art, even offline.
+The share studio (`src/components/ShareStudio.tsx` + `src/lib/card.ts`) draws collectible cards on a canvas (no DOM screenshots). It waits for fonts with `document.fonts.load`, then draws the foil card, the Hack Club flag, a QR code (drawn module by module) and the dimension bars, so exports always contain the right fonts and art, even offline.
 
 - **Share My Result** uses the Web Share API with the PNG when `navigator.canShare({ files })` is true (most mobile browsers). Otherwise it downloads the image and says so; it never claims to post anywhere.
 - **Download**, **Copy result link**, **Copy caption** (caption follows the requested template, localized).
@@ -121,7 +128,7 @@ The share studio (`src/components/ShareStudio.tsx` + `src/lib/card.ts`) draws co
 
 ## Offline support
 
-`scripts/gen-sw.mjs` runs after `next build` and writes `out/sw.js`, which precaches every exported page, the JS/CSS, fonts, mascots and stickers (about 3.7 MB uncompressed; much less over the wire with gzip/brotli). Once a visitor has loaded the site, the quiz, result pages and card generation work with no connection. A new deploy changes the cache version and old caches are removed on activation.
+`scripts/gen-sw.mjs` runs after `next build` and writes `out/sw.js`, which precaches every exported page, the JS/CSS, fonts, mascots and stickers (about 6 MB uncompressed, mostly card pictures; the largest card files and the English foil maps are left out, so offline cards in English are flat). Once a visitor has loaded the site, the quiz, result pages and card generation work with no connection. A new deploy changes the cache version and old caches are removed on activation.
 
 ## Booth display mode (optional)
 
@@ -170,8 +177,11 @@ Semantic headings and landmarks, a skip link, visible focus rings, 44px+ touch t
 | Orpheus & Heidi mascot images (`public/mascots/`) | Hack Club and its artists | See `public/mascots/CREDITS.md` |
 | Hack Club flag, logo, rounded icon (`public/brand/`) | [hackclub.com/brand](https://hackclub.com/brand/) | © Hack Club, used per the brand guidelines for a Hack Club community event. Not covered by MIT |
 | Stickers, creature and sketch background (`public/stickers/`) | hackclub.com | © Hack Club and the artists. Hack Club community use only |
-| Phantom Sans (`public/fonts/PhantomSans-*`) | Hack Club's brand typeface | Licensed to Hack Club; fine for Hack Club projects. If you fork this outside Hack Club, swap it for an open font |
-| jf open 粉圓 (`fonts-src/`, subset in `public/fonts/huninn-subset.woff2`) | [justfont/open-huninn-font](https://github.com/justfont/open-huninn-font) | SIL Open Font License 1.1 |
+| Noto Sans TC (`fonts-src/`, subset in `public/fonts/noto-*.woff2`) | [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) | SIL Open Font License 1.1 |
+| Dela Gothic One (`fonts-src/`, subset in `public/fonts/dela.woff2`) | [syakuzen/DelaGothic](https://github.com/syakuzen/DelaGothic) | SIL Open Font License 1.1. Changed: 揪 and 哪 added from the font's own parts, the gaps in 麼 opened up |
+| Card pictures (`public/cards/`) | Made for this site from the mascot images | Mascot art: see `public/mascots/CREDITS.md` |
+| Phantom Sans (`public/fonts/PhantomSans-*`, not used by the pages any more) | Hack Club's brand typeface | Licensed to Hack Club; fine for Hack Club projects. If you fork this outside Hack Club, swap it for an open font |
+| jf open 粉圓 (`fonts-src/`, subset in `public/fonts/huninn-subset.woff2`, not used by the pages any more) | [justfont/open-huninn-font](https://github.com/justfont/open-huninn-font) | SIL Open Font License 1.1 |
 | Icons (`src/lib/glyphs.ts`) | [@hackclub/icons](https://github.com/hackclub/icons) | MIT |
 | QR codes | [qrcode](https://github.com/soldair/node-qrcode) | MIT |
 
