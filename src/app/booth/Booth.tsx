@@ -6,6 +6,7 @@ import { Critter } from '@/components/Critter';
 import { Edge } from '@/components/Edge';
 import { FoilCard } from '@/components/FoilCard';
 import { Icon } from '@/components/Icon';
+import { Lines } from '@/components/Lines';
 import { Lockup } from '@/components/Lockup';
 import { Phrases } from '@/components/Phrases';
 import { S, fmt } from '@/lib/strings';
@@ -58,7 +59,7 @@ export function Booth() {
     <main className={`booth bigcard flex min-h-dvh flex-col ${STATS_URL ? 'booth-stats' : ''}`}>
       <Edge light="#ec3750" dark="#ec3750" />
       <div className="field hero flex flex-1 flex-col p-6 wide:p-[calc(2.5*var(--u))] wide:pr-0" style={{ borderRadius: 'clamp(12px, 1.6vw, 22px)' }}>
-        <i className="tone tone-round tone-flag" aria-hidden />
+        <Lines className="booth-lines" />
         <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className="btn btn-dark absolute right-5 top-5 z-10 min-h-12 px-4 text-base">
           <Icon glyph="expand" size={24} />{t(S.fullscreen)}
         </button>
@@ -66,47 +67,49 @@ export function Booth() {
           {/* left: identity + QR */}
           <section className="flex flex-col justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset('/brand/flag-orpheus-top.svg')} alt="Hack Club" width={280} height={158} className="absolute left-6 top-0 h-auto w-[max(150px,calc(13*var(--u)))] wide:left-[calc(2.5*var(--u))]" />
+            <img src={asset('/brand/flag-orpheus-top.svg')} alt="Hack Club" width={280} height={158} className="booth-flag absolute left-6 top-0 h-auto w-[max(150px,calc(13*var(--u)))] wide:left-[calc(2.5*var(--u))]" />
             <p className="heavy mt-[calc(3rem+5*var(--u))] text-[max(1.25rem,calc(1.67*var(--u)))] wide:mt-[calc(4.5*var(--u))]">Hack Club × SITCON 2027</p>
             <h1 className="mt-[calc(1.6*var(--u))] pr-4 min-[700px]:max-w-[calc(47*var(--u))]">
               <span className="sr-only">What’s Your Hacker Type?</span>
               <Lockup />
             </h1>
             <p className="heavy mt-[calc(1.4*var(--u))] text-[max(1.25rem,calc(1.67*var(--u)))]">{t(S.tagline)}</p>
-            <div className="mt-[calc(1.9*var(--u))] flex flex-wrap items-center gap-[calc(1rem+1.1*var(--u))] min-[700px]:flex-nowrap">
-              <div className="w-[max(15rem,calc(18.5*var(--u)))] wide:w-[calc(18.5*var(--u))] flex-none rounded-[10px] bg-white p-3 [&>svg]:h-auto [&>svg]:w-full"
-                role="img" aria-label={`QR code: ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
-              <div>
-                <p className="heavy text-[max(1.75rem,calc(2.2*var(--u)))]"><Phrases>{t(S.scanToPlay)}</Phrases></p>
-                <p className="mt-[calc(0.8*var(--u))] text-[max(1.125rem,calc(1.25*var(--u)))] font-bold">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+            <div className="slab mt-[calc(1.9*var(--u))] w-fit p-[max(1rem,calc(1.1*var(--u)))] min-[700px]:pr-[calc(2.4*var(--u))]">
+              <div className="flex flex-wrap items-center gap-[calc(1rem+1.1*var(--u))] min-[700px]:flex-nowrap">
+                <div className="w-[max(15rem,calc(18.5*var(--u)))] wide:w-[calc(17*var(--u))] flex-none rounded-[6px] bg-white p-1.5 [&>svg]:h-auto [&>svg]:w-full"
+                  role="img" aria-label={`QR code: ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
+                <div className="min-[700px]:w-[max(15.5rem,calc(19.5*var(--u)))]">
+                  <p className="heavy text-[max(1.75rem,calc(2.2*var(--u)))]"><Phrases>{t(S.scanToPlay)}</Phrases></p>
+                  <p className="mt-[calc(0.8*var(--u))] text-[max(1.125rem,calc(1.25*var(--u)))] font-bold">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+                </div>
               </div>
+              {STATS_URL && (
+                <div className="mt-[max(1.25rem,calc(1.6*var(--u)))] grid gap-[calc(1.25rem+1.4*var(--u))] px-1.5 pb-1 min-[480px]:grid-cols-[auto_minmax(0,1fr)]">
+                  <div>
+                    <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{locale === 'zh' ? '參與人數' : 'Participants'}</p>
+                    <p className="display mt-1 text-[max(3rem,calc(4.2*var(--u)))] tabular-nums">{stats?.total ?? '—'}</p>
+                    <p className="mt-1 text-[max(0.875rem,calc(1.05*var(--u)))] font-bold">{fmt(t(S.participants), { n: stats?.total ?? 0 })}</p>
+                  </div>
+                  <div className="flex items-center gap-5">
+                    {top ? (
+                      <>
+                        <FoilCard code={top.code} className="booth-top w-[max(5.5rem,calc(7*var(--u)))] flex-none" />
+                        <div className="min-w-0">
+                          <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(S.mostCommon)}</p>
+                          <p className="display mt-1 text-[max(1.5rem,calc(2.2*var(--u)))]">{top.code}</p>
+                          <p className="heavy text-balance text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(top.name)}</p>
+                        </div>
+                      </>
+                    ) : <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]"><Phrases>{t(S.noData)}</Phrases></p>}
+                  </div>
+                </div>
+              )}
             </div>
-            {STATS_URL && (
-              <div className="mt-[calc(2*var(--u))] grid max-w-[calc(47*var(--u))] grid-cols-2 gap-6">
-                <div>
-                  <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{locale === 'zh' ? '參與人數' : 'Participants'}</p>
-                  <p className="display mt-1 text-[max(3rem,calc(4.2*var(--u)))] tabular-nums">{stats?.total ?? '—'}</p>
-                  <p className="mt-1 text-[max(0.875rem,calc(1.05*var(--u)))] font-bold">{fmt(t(S.participants), { n: stats?.total ?? 0 })}</p>
-                </div>
-                <div className="flex items-center gap-5">
-                  {top ? (
-                    <>
-                      <FoilCard code={top.code} className="w-[max(5.5rem,calc(7*var(--u)))] flex-none" />
-                      <div className="min-w-0">
-                        <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(S.mostCommon)}</p>
-                        <p className="display mt-1 text-[max(1.5rem,calc(2.2*var(--u)))]">{top.code}</p>
-                        <p className="heavy truncate text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(top.name)}</p>
-                      </div>
-                    </>
-                  ) : <p className="heavy text-[max(0.9375rem,calc(1.25*var(--u)))]">{t(S.noData)}</p>}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* right: distribution or gallery */}
           {STATS_URL ? (
-            <section className="slab my-auto p-6 wide:mr-[calc(2.5*var(--u))] wide:p-[calc(2*var(--u))]">
+            <section className="booth-board slab my-auto p-6 wide:mr-[calc(2.5*var(--u))] wide:p-[calc(2*var(--u))]">
               <h2 className="display text-[max(1.75rem,calc(2.2*var(--u)))]">{locale === 'zh' ? '16 種類型分布' : 'Distribution of the 16 types'}</h2>
               {error && <p className="mt-2 font-bold text-red">{t(S.tallyFail)}</p>}
               <ul className="mt-[calc(1.2*var(--u))] grid gap-[calc(0.35*var(--u))]" aria-hidden>
@@ -137,7 +140,7 @@ export function Booth() {
                   </ul>
                 ))}
               </div>
-              <p className="absolute bottom-2 right-4 z-10 max-w-sm bg-[var(--field)] px-3 py-2 text-right text-sm font-bold wide:-bottom-6">{t(S.statsOff)}</p>
+              <p className="absolute bottom-2 right-4 z-10 max-w-sm bg-[var(--hero)] px-3 py-2 text-right text-sm font-bold wide:-bottom-6">{t(S.statsOff)}</p>
             </section>
           )}
         </div>

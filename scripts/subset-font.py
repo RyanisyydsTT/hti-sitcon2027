@@ -9,9 +9,9 @@ from fontTools.varLib import instancer
 root = pathlib.Path(__file__).resolve().parent.parent
 src = {p: p.read_text(encoding='utf8') for p in (root / 'src').rglob('*') if p.suffix in ('.ts', '.tsx') and p.name not in ('foil.ts', 'glyphs.ts')}
 ascii_ = ''.join(map(chr, range(0x20, 0x7f)))
-every = set(c for t in src.values() for c in t if ord(c) > 0x7e) | set(ascii_ + '，。、：；！？（）「」『』—…・～％上午下午月日')
+every = set(c for t in src.values() for c in t if ord(c) > 0x7e) | set(ascii_ + '，。、：；！？（）「」『』—…・～％上午下午早上中午晚上凌晨清晨月日')
 # Dela only sets short, large text: collect quoted strings of up to 22 characters
-short = set(ascii_ + '，。、：！？「」…×’“”上午下午')
+short = set(ascii_ + '，。、：！？「」…×’“”上午下午早上中午晚上凌晨清晨')  # the clock on the result page: phones say more than 上午 and 下午
 lib = {p.name: t for p, t in src.items()}
 for t in re.findall(r"name: \{ en: '[^']*', zh: '([^']+)'", lib['types.ts']): short |= set(t)
 for t in re.findall(r"^  \w+: \{ zh: '([^'\n]{1,18})'", lib['strings.ts'], re.M): short |= set(t)

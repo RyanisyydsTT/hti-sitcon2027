@@ -75,7 +75,7 @@ export const QUESTIONS: Question[] = [
     options: [
       { pole: 'L', text: { zh: '深呼吸，一步一步縮小範圍，把兇手抓出來', en: 'Deep breath. Narrow it down step by step and catch the culprit' } },
       { pole: 'C', text: { zh: '乾脆換個做法，說不定這樣還更酷', en: 'Scrap that approach and try another — maybe it’ll be even cooler' } } ] },
-  { id: 'q7', dim: 2, icon: 'headphones',
+  { id: 'q7', dim: 2, anchor: true, icon: 'headphones',
     prompt: { zh: '你寫 code（或專心做事）最有效率的地方是……', en: 'Where are you most productive coding (or focusing)?' },
     options: [
       { pole: 'I', text: { zh: '戴上耳機、門關起來的自己房間', en: 'Your own room, door closed, headphones on' } },
@@ -95,11 +95,11 @@ export const QUESTIONS: Question[] = [
     options: [
       { pole: 'C', text: { zh: '蓋一座超美的城堡，實不實用？不重要', en: 'Build a gorgeous castle. Practical? Who cares' } },
       { pole: 'L', text: { zh: '研究紅石電路，做一座全自動農場', en: 'Study redstone and build a fully automatic farm' } } ] },
-  { id: 'q11', dim: 2, anchor: true, icon: 'people-3',
-    prompt: { zh: '報名一場黑客松，你打算……', en: 'You sign up for a hackathon. Your plan is to…' },
+  { id: 'q11', dim: 2, icon: 'people-3',
+    prompt: { zh: '在黑客松現場，你通常是……', en: 'At a hackathon, you’re usually…' },
     options: [
-      { pole: 'S', text: { zh: '現場跟不認識的人組隊，交朋友也是重點', en: 'Team up with strangers on the spot — making friends is half the point' } },
-      { pole: 'I', text: { zh: 'Solo 參賽，看看自己 24 小時能做到多誇張', en: 'Go solo and see how wild you can get in 24 hours' } } ] },
+      { pole: 'S', text: { zh: '狂吃披薩、猛灌能量飲料，跟每一桌都混熟的人', en: 'The one full of pizza and energy drinks who knows every table by now' } },
+      { pole: 'I', text: { zh: '廢寢忘食，埋頭瘋狂 code（or vibe）的人', en: 'The one who forgot to eat or sleep, head down, coding (or vibing) like mad' } } ] },
   { id: 'q12', dim: 3, anchor: true, icon: 'idea',
     prompt: { zh: '洗澡洗到一半，想到一個超讚的點子，你……', en: 'Mid-shower, you get an amazing idea. You…' },
     options: [

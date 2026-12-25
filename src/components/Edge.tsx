@@ -2,12 +2,16 @@
 import { useEffect } from 'react';
 import { useApp } from './Providers';
 
-/** Where on the screen a part marked `data-under` counts: the first screen, an ink section, the last line of the footer. */
-const REACH: Record<string, string> = { first: '0px 0px -50% 0px', slab: '0px 0px -95% 0px', end: '0px' };
+/** The parts of a page marked `data-under`, the lower one first, and where on the screen each of them counts: what is at the very top of it.
+ *  `top` (the header) only until the bar above the page has gone; `end` (the last line of the footer) as soon as it shows, for when the page is pulled past its end. */
+const PARTS: [kind: string, reach: string][] = [['end', '0px'], ['foot', '0px 0px -98% 0px'], ['wedge', '0px 0px -98% 0px'], ['top', '-18px 0px 0px 0px'], ['first', '0px 0px -98% 0px']];
+
+/** Pages with the flag: red above the page, so on a phone the leg comes out from under a red bar on all of them. */
+export const RED = { light: '#ec3750', dark: '#ec3750' };
 
 /** The colour around the page. Phones show it behind the status bar and the browser's own bars, and when the page is pulled past its ends.
  *  It starts as the colour of the first screen; further down it follows what is at the top of the screen (see `[data-edge]` in globals.css). */
-export function Edge({ light, dark = '#17171d' }: { light: string; dark?: string }) {
+export function Edge({ light = '#f1c40f', dark = '#17171d' }: { light?: string; dark?: string }) {
   const { theme } = useApp();
   useEffect(() => {
     // the theme picked on the site wins over the one of the phone
@@ -22,8 +26,10 @@ export function Edge({ light, dark = '#17171d' }: { light: string; dark?: string
       const kind = el.dataset.under!;
       const eye = new IntersectionObserver(([e]) => {
         if (e.isIntersecting) on.add(kind); else on.delete(kind);
-        if (++reports >= parts.length) root.dataset.edge = on.has('end') || on.has('slab') ? 'slab' : on.has('first') ? 'first' : 'paper';
-      }, { rootMargin: REACH[kind] });
+        if (++reports < parts.length) return;
+        const now = PARTS.find(([k]) => on.has(k))?.[0] ?? 'paper';
+        root.dataset.edge = now === 'end' ? 'foot' : now;
+      }, { rootMargin: PARTS.find(([k]) => k === kind)![1] });
       eye.observe(el);
       return eye;
     });

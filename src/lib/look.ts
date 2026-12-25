@@ -1,4 +1,4 @@
-// Colours for a page that carries one type's colour (see .tint in globals.css): the ground, its halftone dots and readable text.
+// The colours of a type: `tint` for the pages, `ground` for the pictures people share (lib/card.ts).
 import type { CSSProperties } from 'react';
 import { onColor, shade } from './types';
 
@@ -10,6 +10,7 @@ function contrast(hex: string) {
   return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
 }
 
+/** the ground, its halftone dots and readable text */
 export function ground(color: string) {
   if (color === FRAME) return { bg: shade(color, -0.4), dot: color, on: '#ffffff' };
   const on = onColor(color);
@@ -19,7 +20,5 @@ export function ground(color: string) {
   return { bg, dot: shade(bg, -0.28), on };
 }
 
-export function tint(color: string): CSSProperties {
-  const g = ground(color);
-  return { ['--c' as string]: color, ['--c-bg' as string]: g.bg, ['--c-dot' as string]: g.dot, ['--c-on' as string]: g.on };
-}
+/** For the parts of a page that carry the type's own colour: bars, strengths, big numbers. The ground stays the same for every type. */
+export const tint = (color: string): CSSProperties => ({ ['--c' as string]: color });

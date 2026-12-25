@@ -14,7 +14,6 @@ export function FoilCard({ code, className, eager, label }: { code: string; clas
     <span ref={ref} className={'foil ' + (className ?? '')}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={cardImg(code, locale)} alt={label ?? ''} aria-hidden={label ? undefined : true} width={504} height={704} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />
-      <canvas aria-hidden="true" />
     </span>
   );
 }

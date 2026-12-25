@@ -4,7 +4,9 @@
 import QRCode from 'qrcode';
 import foilTexture from '@/app/tex/foil.webp';
 import { cardFiles, cardImg } from './cards';
-import { CARD, Foil, type Pose } from './foil';
+import type { Pose } from './foil';
+import { renderer } from './foil-render';
+import { CARD } from './foil-size';
 import { DIMENSIONS, type Locale, type Result } from './hti';
 import { LETTERS } from './letters';
 import { LOCKUP } from './lockup';
@@ -55,30 +57,26 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 /* ---------- the foil card ---------- */
 
 const PAD = 0.1; // room around the card for its tilt and shadow, as a part of its height
-type Shot = { im: HTMLCanvasElement; h: number }; // h: height of the card itself inside the picture
+type Shot = { im: HTMLCanvasElement | ImageBitmap; h: number }; // h: height of the card itself inside the picture
 
-/** Pictures of foil cards, each card `h` pixels tall. One WebGL context for the whole batch, given back at the end. */
+/** Pictures of foil cards, each card `h` pixels tall. */
 async function shoot(list: { code: string; pose: Pose }[], locale: Locale, h: number): Promise<Shot[]> {
   const w = (h * CARD.w) / CARD.h, r = (h * CARD.r) / CARD.h, H = Math.round(h * (1 + 2 * PAD)), W = Math.round(w + 2 * PAD * h);
   const sizes = h > 620 ? (['l', 's'] as const) : (['s'] as const);
-  let foil: Foil | null = null;
-  try { foil = new Foil(document.createElement('canvas')); foil.resize(W, H); } catch { foil = null; }
-  const out: Shot[] = [];
+  const foil = await renderer(), out: Shot[] = [];
   for (const { code, pose } of list) {
-    const im = document.createElement('canvas');
-    im.width = W; im.height = H;
-    const c = im.getContext('2d')!;
-    let done = false;
+    let im: Shot['im'] | null = null;
     for (const z of sizes) {
-      if (!foil || done) break;
+      if (!foil || im) break;
+      const files = cardFiles(code, locale, z);
       try {
-        const tex = await foil.load(cardFiles(code, locale, z), z === 'l' ? 4 : 2);
-        foil.draw(W, H, h / H, pose, tex, null, 0.36);
-        c.drawImage(foil.canvas, 0, 0);
-        done = true;
+        await foil.load(files, z === 'l' ? 4 : 2);
+        im = await foil.picture({ front: files.art, w: W, h: H, box: h / H, shadow: 0.36, yaw: pose.yaw, pitch: pose.pitch }).finally(() => foil.free(files));
       } catch { /* offline: the large files may be missing, try the small ones */ }
     }
-    if (!done) {
+    if (!im) {
+      im = document.createElement('canvas'); im.width = W; im.height = H;
+      const c = im.getContext('2d')!;
       const flat = await loadImage(cardImg(code, locale, 's')), x = (W - w) / 2, y = (H - h) / 2;
       c.save(); c.shadowColor = 'rgba(0,0,0,.36)'; c.shadowBlur = h * 0.05; c.shadowOffsetY = h * 0.02;
       c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.restore();
@@ -86,7 +84,6 @@ async function shoot(list: { code: string; pose: Pose }[], locale: Locale, h: nu
     }
     out.push({ im, h });
   }
-  foil?.dispose();
   return out;
 }
 

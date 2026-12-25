@@ -49,6 +49,7 @@ src/
     manifest.ts, sitemap.ts, robots.ts
   components/                    Header, Footer, Critter, Icon, DimensionBars, TypeProfile, ShareStudio, TallyConsent, Providers (locale + theme)
                                  HeroCard (the big 3D card), FoilCard (small cards), Outlined + Lockup (outlined lettering), Phrases (line breaks), Edge (the colour behind the phone's status bar and toolbar)
+                                 Kit (Hack Club's drawing of parts: the background of every page, and the window above the questions), Assemble (the fifteen parts lining up at the end)
   lib/
     hti.ts                       Dimensions, the 15 questions, scoring, share-param encoding
     types.ts                     The 16 personalities + Hack Club resources (bilingual)
@@ -58,9 +59,10 @@ src/
     foil.ts                      WebGL2 foil card: geometry, light and rainbow
     card-live.ts, foil-stage.ts  Drives the big card (drag, flip, tilt) and all small cards on a page
     look.ts                      Page colours from a type's accent colour
+    kit.json, camera.ts          The fifteen parts of the drawing (generated), and the camera that travels between them
     storage.ts                   localStorage helpers
     glyphs.ts                    Generated Hack Club icon subset
-scripts/                         gen-sw, gen-og, serve, subset-font, extract-glyphs
+scripts/                         gen-sw, gen-og, serve, subset-font, extract-glyphs, make-kit (traces public/stickers/background.webp into public/kit*.svg and src/lib/kit.json; needs Python with numpy, scipy, Pillow and vtracer), lockup / hacker / swaps (the headline and what the letters of "Hacker" turn into, sources in art-src/swaps)
 stats-worker/                    Optional Cloudflare Worker + D1 for booth stats
 tests/                           scoring.test.ts (node:test), e2e.mjs (Playwright)
 ```
@@ -73,7 +75,7 @@ Four dimensions, always in this order:
 |---|---|---|---|---|
 | 1 | Motivation 動機 | **B** Builder 建造 | **E** Explorer 探索 | q1, q5, **q9\***, q13 |
 | 2 | Thinking 思考 | **L** Logical 邏輯 | **C** Creative 創意 | q2, q6, **q10\***, q14 |
-| 3 | Collaboration 協作 | **I** Independent 獨立 | **S** Social 社交 | q3, q7, **q11\***, q15 |
+| 3 | Collaboration 協作 | **I** Independent 獨立 | **S** Social 社交 | q3, **q7\***, q11, q15 |
 | 4 | Workflow 節奏 | **P** Planner 規劃 | **H** Hacker 即興 | q4, q8, q12 |
 
 \* anchor (tie-breaker) question
@@ -81,7 +83,7 @@ Four dimensions, always in this order:
 - Each question has two options; each option belongs to one pole of the question's dimension (one point).
 - Questions are interleaved (Motivation, Thinking, Collaboration, Workflow, …) so consecutive questions never test the same dimension. Which pole is listed first is mixed per question, so "always tap the top answer" does not map to one type.
 - **Per dimension:** the pole with more points wins the letter.
-- **Ties** can only happen in the 4-question dimensions (2–2). The dimension's **anchor question** decides the tie (q9, q10, q11). Workflow has 3 questions and cannot tie.
+- **Ties** can only happen in the 4-question dimensions (2–2). The dimension's **anchor question** decides the tie (q9, q10, q7). Workflow has 3 questions and cannot tie.
 - **Percentages** shown on results and cards: `round(poleA / answered × 100)` per dimension, shown from the winning pole's side (so a tie shows 50%).
 - The design is symmetric: each of the 16 types is produced by exactly 2,048 of the 32,768 possible answer sets (checked in `tests/scoring.test.ts`).
 - Scoring runs entirely in the browser (`score()` in `src/lib/hti.ts`) and is deterministic: same answers, same result.
@@ -176,7 +178,7 @@ Semantic headings and landmarks, a skip link, visible focus rings, 44px+ touch t
 | Code, copy | This repo | MIT (see `LICENSE`) |
 | Orpheus & Heidi mascot images (`public/mascots/`) | Hack Club and its artists | See `public/mascots/CREDITS.md` |
 | Hack Club flag, logo, rounded icon (`public/brand/`) | [hackclub.com/brand](https://hackclub.com/brand/) | © Hack Club, used per the brand guidelines for a Hack Club community event. Not covered by MIT |
-| Stickers, creature and sketch background (`public/stickers/`) | hackclub.com | © Hack Club and the artists. Hack Club community use only |
+| Stickers, creature and sketch background (`public/stickers/`, traced in `public/kit*.svg`) | hackclub.com | © Hack Club and the artists. Hack Club community use only |
 | Noto Sans TC (`fonts-src/`, subset in `public/fonts/noto-*.woff2`) | [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) | SIL Open Font License 1.1 |
 | Dela Gothic One (`fonts-src/`, subset in `public/fonts/dela.woff2`) | [syakuzen/DelaGothic](https://github.com/syakuzen/DelaGothic) | SIL Open Font License 1.1. Changed: 揪 and 哪 added from the font's own parts, the gaps in 麼 opened up |
 | Card pictures (`public/cards/`) | Made for this site from the mascot images | Mascot art: see `public/mascots/CREDITS.md` |

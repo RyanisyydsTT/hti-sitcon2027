@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { L, Locale } from '@/lib/hti';
+import { renderer } from '@/lib/foil-render';
 import { asset } from '@/lib/site';
 
 type Ctx = {
@@ -26,6 +27,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => {});
     }
   }, []);
+
+  // the first card takes a phone a moment to get ready for: do that in the background while the visitor reads
+  useEffect(() => { const id = setTimeout(renderer, 900); return () => clearTimeout(id); }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale === 'zh' ? 'zh-Hant-TW' : 'en';

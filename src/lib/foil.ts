@@ -1,7 +1,8 @@
 // Real 3D trading card: a rounded slab with holographic foil, drawn in WebGL2.
 // The rainbow is worked out from the diffraction grating equation (light in + light out along the groove),
 // so it only moves when the card, the light or the viewer moves, like the printed thing.
-export const CARD = { w: 63, h: 88, depth: 0.9, r: 3.1 }; // millimetres
+import { CARD } from './foil-size';
+
 const NX = 84, NY = 117; // size of the groove distance field in *.bin
 
 const VS = `#version 300 es
@@ -115,10 +116,9 @@ export class Foil {
   private m = mesh(CARD.w, CARD.h, CARD.depth, CARD.r);
   private vao: WebGLVertexArrayObject; private none: WebGLVertexArrayObject;
   private aniso: EXT_texture_filter_anisotropic | null;
-  private cache = new Map<string, Promise<CardTex>>();
 
-  constructor(readonly canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  constructor(readonly canvas: HTMLCanvasElement | OffscreenCanvas) {
+    const gl = (canvas as HTMLCanvasElement).getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 is not available');
     this.gl = gl;
     this.face = this.program(VS, FACE); this.edge = this.program(VS, EDGE); this.shadow = this.program(SHV, SHF);
@@ -141,10 +141,11 @@ export class Foil {
   }
 
   private async image(url: string) {
-    const gl = this.gl, im = new Image(); im.src = url; await im.decode();
+    const r = await fetch(url); if (!r.ok) throw new Error(url);
+    const gl = this.gl, im = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE);
     if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
@@ -160,17 +161,16 @@ export class Foil {
   }
 
   load(u: CardUrls, detail: number): Promise<CardTex> {
-    const hit = this.cache.get(u.art); if (hit) return hit;
-    const p = Promise.all([this.image(u.art), this.image(u.map), this.field(u.field, detail)]).then(([art, map, field]) => ({ art, map, field }));
-    p.catch(() => this.cache.delete(u.art)); this.cache.set(u.art, p); return p;
+    return Promise.all([this.image(u.art), this.image(u.map), this.field(u.field, detail)]).then(([art, map, field]) => ({ art, map, field }));
   }
+  free(t: CardTex) { for (const x of [t.art, t.map, t.field]) this.gl.deleteTexture(x); }
 
-  /** Draws into the lower-left w×h pixels. At rest the card's face covers exactly `box` (a fraction of the height), centred. */
-  draw(w: number, h: number, box: number, pose: Pose, front: CardTex, back: CardTex | null, shadow = 0.34) {
+  /** Draws into the w×h pixels whose lower left corner is (x, y). At rest the card's face covers exactly `box` (a fraction of the height), centred. */
+  draw(w: number, h: number, box: number, pose: Pose, front: CardTex, back: CardTex | null, shadow = 0.34, x = 0, y = 0) {
     const gl = this.gl, { w: W, h: H, depth: D } = CARD, half = Math.tan((12 * Math.PI) / 180), f = 1 / half, asp = w / h;
     const dist = H / 2 / box / half + D / 2, n = 10, r = 2000, cy = Math.cos(pose.yaw), sy = Math.sin(pose.yaw), cp = Math.cos(pose.pitch), sp = Math.sin(pose.pitch);
     const R = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp], VP = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (r + n) / (n - r), -1, 0, 0, ((r + n) / (n - r)) * -dist + (2 * r * n) / (n - r), dist];
-    gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(x, y, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (shadow > 0) {
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.shadow.p); gl.bindVertexArray(this.none);
       gl.uniform2f(this.shadow.u('uHalf'), dist * half * asp, dist * half); gl.uniform1f(this.shadow.u('uDark'), shadow);
@@ -188,5 +188,4 @@ export class Foil {
   }
 
   resize(w: number, h: number) { if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } }
-  dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); this.cache.clear(); }
 }
