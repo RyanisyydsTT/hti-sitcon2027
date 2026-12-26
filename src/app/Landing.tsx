@@ -25,11 +25,10 @@ export function Landing() {
 
   useEffect(() => {
     const p = loadProgress();
-    const answered = p ? p.answers.filter((a) => a !== null).length : 0;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (p && answered > 0 && answered < QUESTION_COUNT) setResume(p.index + 1);
+    if (p?.answers.some((a) => a !== null)) setResume(p.index + 1);
     const r = loadResult();
-    if (r?.code) setLast(r.code);
+    if (r) setLast(r.code);
   }, []);
 
   const parade = [...TYPES, ...TYPES];

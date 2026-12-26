@@ -26,8 +26,15 @@ export function Quiz() {
   const [done, setDone] = useState<Spot[] | null>(null); // finished: where the parts were at that moment
   const [ready, setReady] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null), win = useRef<HTMLElement>(null);
-  const busy = useRef(false);
+  const busy = useRef(false), soon = useRef<ReturnType<typeof setTimeout>>(undefined); // soon: what happens a moment after an answer
   const first = useRef(true);
+  useEffect(() => () => clearTimeout(soon.current), []); // unless the visitor has left by then
+  // Back from the result, and the browser has kept this page the way it was left: finished, with nothing more to come. Start again, like on any other visit.
+  useEffect(() => {
+    const show = (e: PageTransitionEvent) => { if (e.persisted && done && !soon.current) window.location.reload(); };
+    window.addEventListener('pageshow', show);
+    return () => window.removeEventListener('pageshow', show);
+  }, [done]);
 
   useEffect(() => {
     const p = loadProgress();
@@ -49,7 +56,7 @@ export function Quiz() {
     const w = win.current!.getBoundingClientRect();
     setDone([...document.querySelectorAll('.kit-part')].map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, seen: r.bottom > w.top && r.top < w.bottom && r.right > w.left && r.left < w.right }; }));
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => router.push(`/result/${r.code}/?s=${encodePct(r.pct)}&reveal=1`), reduce ? 50 : 1450);
+    soon.current = setTimeout(() => { soon.current = undefined; router.push(`/result/${r.code}/?s=${encodePct(r.pct)}&reveal=1`); }, reduce ? 50 : 1450);
   }, [router]);
 
   const choose = useCallback((choice: 0 | 1) => {
@@ -62,11 +69,11 @@ export function Quiz() {
     const isLast = index === QUESTION_COUNT - 1;
     const firstOpen = next.findIndex((a) => a === null);
     saveProgress({ answers: next, index: isLast ? index : index + 1 });
-    setTimeout(() => {
+    soon.current = setTimeout(() => {
       setPicked(null);
+      if (isLast && firstOpen === -1) { finish(next); return; } // still busy: from here on no key may change the answers
       busy.current = false;
       if (!isLast) { setDir(1); setIndex(index + 1); }
-      else if (firstOpen === -1) finish(next);
       else { setDir(-1); setIndex(firstOpen); }
     }, 260);
   }, [answers, index, done, finish]);
@@ -81,9 +88,9 @@ export function Quiz() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === '1' || k === 'a') { e.preventDefault(); choose(0); }
-      else if (k === '2' || k === 'b') { e.preventDefault(); choose(1); }
+      const k = e.key.toLowerCase(), n = e.code.replace(/^(Digit|Numpad)/, ''); // n: the key itself, which on a Zhuyin keyboard types ㄅ, not 1
+      if (k === '1' || k === 'a' || n === '1') { e.preventDefault(); choose(0); }
+      else if (k === '2' || k === 'b' || n === '2') { e.preventDefault(); choose(1); }
       else if (k === 'arrowleft' || k === 'backspace') { e.preventDefault(); back(); }
     };
     window.addEventListener('keydown', onKey);
