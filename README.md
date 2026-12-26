@@ -121,8 +121,9 @@ Each type has a description, strengths, challenges, three project ideas and thre
 
 The share studio (`src/components/ShareStudio.tsx` + `src/lib/card.ts`) draws collectible cards on a canvas (no DOM screenshots). It waits for fonts with `document.fonts.load`, then draws the foil card, the Hack Club flag, a QR code (drawn module by module) and the dimension bars, so exports always contain the right fonts and art, even offline.
 
-- **Share My Result** uses the Web Share API with the PNG when `navigator.canShare({ files })` is true (most mobile browsers). Otherwise it downloads the image and says so; it never claims to post anywhere.
-- **Download**, **Copy result link**, **Copy caption** (caption follows the requested template, localized).
+- **Share My Result** uses the Web Share API with the PNG when `navigator.canShare({ files })` is true (most mobile browsers). Otherwise a phone shows the picture full screen to press and hold, and a computer downloads it and says so; it never claims to post anywhere.
+- **Download** does the same in the browsers inside LINE, Instagram and other apps, because they drop downloads.
+- **Copy result link**, **Copy caption** (caption follows the requested template, localized).
 
 ## Language
 
@@ -130,7 +131,9 @@ The share studio (`src/components/ShareStudio.tsx` + `src/lib/card.ts`) draws co
 
 ## Offline support
 
-`scripts/gen-sw.mjs` runs after `next build` and writes `out/sw.js`, which precaches every exported page, the JS/CSS, fonts, mascots and stickers (about 6 MB uncompressed, mostly card pictures; the largest card files and the English foil maps are left out, so offline cards in English are flat). Once a visitor has loaded the site, the quiz, result pages and card generation work with no connection. A new deploy changes the cache version and old caches are removed on activation.
+`scripts/gen-sw.mjs` runs after `next build` and writes `out/sw.js`, which precaches every exported page, the JS/CSS, fonts, mascots and stickers (about 7 MB uncompressed, mostly card pictures; the largest card files and the English foil maps are left out, so offline cards in English are flat). Once a visitor has loaded the site, the quiz, result pages and card generation work with no connection.
+
+The download starts when the page itself has loaded, four files at a time. Every file is checked against its SHA-256, so a copy never mixes two versions. If a file is missing or different (a deploy that is still under way), nothing is installed and the next visit tries again. After a deploy a returning visitor sees the old version once more while the new one is being downloaded. The cache of the version before stays until the next deploy, because a tab that was open during the update still needs its scripts.
 
 ## Booth display mode (optional)
 
