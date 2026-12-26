@@ -23,23 +23,22 @@ const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2), o
 
 /** Moves the sheet so that a part stands in the middle of `win`, the piece of the screen it is seen through. */
 function camera(sheet: HTMLElement, win: HTMLElement) {
-  let view: View | null = null, part = 0, trip: { at: (t: number) => View; start: number; ms: number; run: Animation } | null = null;
+  let view: View | null = null, part = 0, size = '', trip: { at: (t: number) => View; start: number; ms: number; run: Animation } | null = null;
   const look = (i: number, move: boolean) => {
-    const w = win.clientWidth, h = win.clientHeight; part = i;
+    const w = win.clientWidth, h = win.clientHeight; part = i; size = `${w} ${h}`;
     if (!w || !h) return;
     const top = win.getBoundingClientRect().top - sheet.parentElement!.getBoundingClientRect().top;
     const css = (v: View) => `translate(${(w / 2 - v.x * v.s).toFixed(2)}px, ${(top + h / 2 - v.y * v.s).toFixed(2)}px) scale(${v.s.toFixed(4)})`;
     const wide = w >= 900 && window.innerHeight > 500 && h / SHEET.h < w / SHEET.w, cut = -parseFloat(getComputedStyle(win).bottom) / 0.45; // `bottom`: see .bench > i
     const to = wide ? across(BOXES, i, { w, h }, SHEET, cut) : frame(BOXES[i], { w, h }, SHEET, [0.55, Math.min(2.2, Math.max(1.2, h / 150))]);
-    const t = trip && trip.run.playState === 'running' ? (performance.now() - trip.start) / trip.ms : 1, under = t < 1; // answered before the last trip was over: go on from there
-    const from = under ? trip!.at(t) : view ?? { x: SHEET.w / 2, y: SHEET.h / 2, s: Math.max(w / SHEET.w, h / SHEET.h) }; // the first trip starts with the whole sheet
+    const t = trip && trip.run.playState === 'running' ? (performance.now() - trip.start) / trip.ms : 1, under = t > 0.1 && t < 1; // answered before the last trip was over: go on from there
+    const from = t < 1 ? trip!.at(t) : view ?? { x: SHEET.w / 2, y: SHEET.h / 2, s: Math.max(w / SHEET.w, h / SHEET.h) }; // the first trip starts with the whole sheet
     trip?.run.cancel(); trip = null; view = to; sheet.style.transform = css(to);
     if (!move || calm() || Math.hypot(from.x - to.x, from.y - to.y) + Math.abs(from.s - to.s) < 0.5) return;
     const way = travel(from, to, { w, h }), ms = Math.round(Math.min(900, 380 + way.length * 170)), e = under ? out : ease, n = Math.ceil(ms / 20), at = (x: number) => way.at(e(Math.min(1, x)));
     trip = { at, start: performance.now(), ms, run: sheet.animate(Array.from({ length: n + 1 }, (_, k) => ({ transform: css(at(k / n)) })), { duration: ms }) };
   };
-  let first = true;
-  const eye = new ResizeObserver(() => { if (first) first = false; else look(part, false); });
+  const eye = new ResizeObserver(() => { if (`${win.clientWidth} ${win.clientHeight}` !== size) look(part, trip?.run.playState === 'running'); });
   eye.observe(win);
   return { look, stop: () => { eye.disconnect(); trip?.run.cancel(); } };
 }

@@ -26,7 +26,7 @@ export function ResultView({ code }: { code: string }) {
   const { t, locale } = useApp();
   const router = useRouter();
   const type = TYPE_MAP[code];
-  const [state, setState] = useState<{ mine: boolean; pct: Result['pct']; hasScores: boolean; saved: SavedResult | null; reveal: boolean; covered: boolean } | null>(null);
+  const [state, setState] = useState<{ mine: boolean; pct: Result['pct']; saved: SavedResult | null; reveal: boolean; covered: boolean } | null>(null);
 
   // before the first paint, or the page would show for a moment and give the result away before the reveal
   useLayoutEffect(() => {
@@ -37,8 +37,20 @@ export function ResultView({ code }: { code: string }) {
     const pct = fromUrl ?? (mine ? saved!.pct : defaultPct(code));
     const reveal = q.get('reveal') === '1' && mine && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState({ mine, pct, hasScores: !!fromUrl || mine, saved: mine ? saved : null, reveal, covered: reveal });
-    if (q.has('reveal')) { q.delete('reveal'); history.replaceState(null, '', `${location.pathname}${q.size ? '?' + q : ''}`); }
+    setState({ mine, pct, saved: mine ? saved : null, reveal, covered: reveal });
+  }, [code]);
+
+  // The reveal plays once, so it goes out of the address, but only when all effects are through: after a full load Next takes over the history
+  // in one of them, and with a change made before that the browser's Back button would lead nowhere.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const q = new URLSearchParams(window.location.search);
+      if (!q.has('reveal')) return;
+      q.delete('reveal');
+      const rest = q.toString();
+      window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : ''));
+    });
+    return () => clearTimeout(id);
   }, [code]);
 
   const retake = () => { clearProgress(); router.push('/quiz/'); };
@@ -52,7 +64,7 @@ export function ResultView({ code }: { code: string }) {
         {/* hero */}
         <section data-under="first" className="field edge-bottom -mt-20 px-4 pb-[6.5rem] pt-24 text-center sm:pb-[calc(var(--cut)+5.5rem)]">
           <Lines />
-          <p className="display text-[1.625rem] sm:text-4xl">{state && !state.mine ? t(S.theyAre) : t(S.youAre)}</p>
+          <p className="display text-[1.625rem] sm:text-4xl">{state ? t(state.mine ? S.youAre : S.theyAre) : '\u00a0'}</p>
           <div className="stand mt-4 sm:mt-9 lg:mt-6">
             {[code.slice(0, 2), code.slice(2)].map((two, k) => <Outlined silent key={k} className="giant">{two}</Outlined>)}
             <HeroCard code={code} hold={state?.covered} label={`${t(type.name)} (${code})`} className="slam card-fit" />
@@ -74,7 +86,7 @@ export function ResultView({ code }: { code: string }) {
           <div className="mt-12 grid gap-14 sm:mt-20 sm:gap-24">
             {state && (
               <section>
-                <h2 className="display fit-h2">{t(state.hasScores ? S.scores : S.typicalScores)}</h2>
+                <h2 className="display fit-h2">{t(state.mine ? S.scores : S.typicalScores)}</h2>
                 <div className="mt-6 sm:mt-10"><DimensionBars code={code} pct={state.pct} color={type.color} animate /></div>
               </section>
             )}
@@ -91,8 +103,8 @@ export function ResultView({ code }: { code: string }) {
               ) : (
                 <Link href="/quiz/" className="btn btn-dark min-h-16">{t(S.takeQuiz)}<Icon glyph="view-forward" size={26} className="go" /></Link>
               )}
-              <button type="button" onClick={retake} className="btn btn-ghost btn-half min-h-16"><Icon glyph="view-reload" size={26} />{t(S.retake)}</button>
-              <Link href="/types/" className="btn btn-ghost btn-half min-h-16"><Icon glyph="grid" size={26} />{t(S.viewAll)}</Link>
+              {state?.mine && <button type="button" onClick={retake} className="btn btn-ghost btn-half min-h-16"><Icon glyph="view-reload" size={26} />{t(S.retake)}</button>}
+              <Link href="/types/" className={`btn btn-ghost min-h-16 ${state?.mine ? 'btn-half' : 'col-span-2'}`}><Icon glyph="grid" size={26} />{t(S.viewAll)}</Link>
             </nav>
           </div>
         </div>
@@ -124,7 +136,7 @@ function StaffPanel({ at, code }: { at: number; code: string }) {
             <span>{t(S.completedAt)}{locale === 'zh' ? '：' : ': '}{when}</span>
           </p>
         </div>
-        <span className="stamp display" aria-hidden>{code}<Icon glyph="checkmark" size={34} className="my-[-0.1em] h-[1.15em] w-[1.15em]" /></span>
+        <span className="stamp display" aria-hidden>{code}<Icon glyph="checkmark" size={34} className="my-[-0.1em] h-[1.15em] w-[1.15em] max-[299px]:hidden" /></span>
       </div>
     </section>
   );

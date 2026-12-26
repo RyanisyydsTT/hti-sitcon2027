@@ -29,7 +29,7 @@ export function TypeDetail({ code }: { code: string }) {
         <div data-under="first" className="field edge-bottom -mt-20 px-4 pb-[calc(var(--cut)+2.5rem)] pt-24 sm:px-6">
           <Lines className="type-lines" />
           <div className="mx-auto max-w-[61rem]">
-            <nav className="flex items-center justify-between font-bold">
+            <nav className="relative z-10 flex items-center justify-between font-bold">
               <Link href="/types/" className="-ml-2 inline-flex items-center gap-1 py-2 pr-2 underline-offset-[6px] hover:underline"><Icon glyph="view-back" size={28} />{t(S.allTypes)}</Link>
               <span>No. {String(type.no).padStart(2, '0')} / 16</span>
             </nav>
@@ -69,7 +69,7 @@ export function TypeDetail({ code }: { code: string }) {
                 return (
                   <li key={d.id} className="flex items-center gap-4 sm:gap-6">
                     <Outlined className="num w-[4.5rem] flex-none text-center text-[4.25rem] sm:w-24 sm:text-[5.5rem]">{code[k]}</Outlined>
-                    <span><b className="heavy block text-[1.375rem]">{t(a ? d.aName : d.bName)}</b><span className="text-lg text-soft">{t(a ? d.aDesc : d.bDesc)}</span></span>
+                    <span className="[text-wrap:pretty]"><b className="heavy block text-[1.375rem]">{t(a ? d.aName : d.bName)}</b><span className="text-lg text-soft">{t(a ? d.aDesc : d.bDesc)}</span></span>
                   </li>
                 );
               })}
@@ -80,7 +80,7 @@ export function TypeDetail({ code }: { code: string }) {
           <div className="lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
             <nav className="grid grid-cols-2 gap-4 lg:contents" aria-label="types">
               {[prev, next].map((ty, k) => (
-                <Link key={ty.code} href={`/types/${ty.code}/`} className={`lift flex items-center gap-4 sm:gap-6 ${k ? 'flex-row-reverse text-right lg:order-3' : ''}`} aria-label={`${t(k ? S.nextType : S.prevType)} ${ty.code} ${t(ty.name)}`}>
+                <Link key={ty.code} href={`/types/${ty.code}/`} className={`lift flex items-center gap-4 max-[339px]:flex-col max-[339px]:gap-1 sm:gap-6 ${k ? 'flex-row-reverse text-right lg:order-3' : ''}`} aria-label={`${t(k ? S.nextType : S.prevType)} ${ty.code} ${t(ty.name)}`}>
                   <FoilCard code={ty.code} className="w-[5.5rem] flex-none sm:w-40" />
                   <span className="heavy flex min-w-0 flex-col items-center text-lg sm:text-2xl"><Icon glyph={k ? 'view-forward' : 'view-back'} size={44} /><span className="whitespace-nowrap">{t(k ? S.nextType : S.prevType)}</span></span>
                 </Link>

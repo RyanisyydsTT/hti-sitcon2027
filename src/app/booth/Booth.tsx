@@ -35,8 +35,9 @@ export function Booth() {
     const load = async () => {
       try {
         const r = await fetch(STATS_URL + '/stats', { cache: 'no-store' });
-        const j = (await r.json()) as Stats;
-        if (alive) { setStats(j); setError(false); }
+        const j = (await r.json()) as Partial<Stats>;
+        if (!r.ok || typeof j.total !== 'number' || !j.counts) throw new Error(String(r.status));
+        if (alive) { setStats({ total: j.total, counts: j.counts }); setError(false); }
       } catch { if (alive) setError(true); }
     };
     load();
@@ -44,9 +45,9 @@ export function Booth() {
     return () => { alive = false; clearInterval(id); };
   }, []);
 
-  // swap language every 20 s so both audiences can read it
+  // swap language every 20 s so both audiences can read it. Not remembered: the next quiz on this computer keeps its own language
   useEffect(() => {
-    const id = setInterval(() => setLocale(locale === 'zh' ? 'en' : 'zh'), 20000);
+    const id = setInterval(() => setLocale(locale === 'zh' ? 'en' : 'zh', false), 20000);
     return () => clearInterval(id);
   }, [locale, setLocale]);
 
@@ -140,7 +141,8 @@ export function Booth() {
                   </ul>
                 ))}
               </div>
-              <p className="absolute bottom-2 right-4 z-10 max-w-sm bg-[var(--hero)] px-3 py-2 text-right text-sm font-bold wide:-bottom-6">{t(S.statsOff)}</p>
+              {/* a note for whoever is setting the site up, not for the visitors */}
+              {process.env.NODE_ENV !== 'production' && <p className="absolute bottom-2 right-4 z-10 max-w-sm bg-[var(--hero)] px-3 py-2 text-right text-sm font-bold wide:-bottom-6">{t(S.statsOff)}</p>}
             </section>
           )}
         </div>
