@@ -7,14 +7,13 @@ const title = 'What’s Your Hacker Type? 你是哪種 Hacker？｜Hack Club × 
 const description = '16 種人格，無限種創作可能。15 題、2 分鐘，找出你的 Hacker Type！16 personalities. Infinite things to build.';
 
 // Self-hosted fonts (base-path aware, so they also work on GitHub Pages project sites).
-const ff = (fam: string, file: string, weight: string, style = 'normal') =>
-  `@font-face{font-family:"${fam}";src:url("${asset('/fonts/' + file)}") format("woff2");font-weight:${weight};font-style:${style};font-display:swap}`;
+const ff = (fam: string, file: string, weight: string) =>
+  `@font-face{font-family:"${fam}";src:url("${asset('/fonts/' + file)}") format("woff2");font-weight:${weight};font-display:swap}`;
 const FONT_CSS = [
-  ff('Phantom Sans', 'PhantomSans-Regular.woff2', '400'),
-  ff('Phantom Sans', 'PhantomSans-Italic.woff2', '400', 'italic'),
-  ff('Phantom Sans', 'PhantomSans-Bold.woff2', '700'),
-  // jf open 粉圓 (SIL OFL 1.1), subset to the characters this app uses — see scripts/subset-font.py
-  ff('HC Huninn', 'huninn-subset.woff2', '100 900'),
+  // Noto Sans TC for text and Dela Gothic One for headlines (both SIL OFL 1.1), cut down to the characters this app uses: see scripts/subset-font.py
+  ff('Noto TC', 'noto-500.woff2', '100 600'),
+  ff('Noto TC', 'noto-900.woff2', '700 900'),
+  ff('Dela', 'dela.woff2', '100 900'),
 ].join('');
 
 export const metadata: Metadata = {
@@ -35,11 +34,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#17171d' },
-  ],
+  viewportFit: 'cover', // the theme colour is set per page: components/Edge.tsx
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -48,11 +43,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: FONT_CSS }} />
-        <link rel="preload" href={asset('/fonts/PhantomSans-Bold.woff2')} as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href={asset('/fonts/huninn-subset.woff2')} as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset('/fonts/dela.woff2')} as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href={asset('/fonts/noto-900.woff2')} as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body className="min-h-dvh overflow-x-hidden">
-        <Providers>{children}</Providers>
+        <Providers><div className="paper">{children}</div></Providers>
       </body>
     </html>
   );

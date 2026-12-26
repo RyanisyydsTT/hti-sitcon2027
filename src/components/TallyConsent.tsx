@@ -22,17 +22,17 @@ export function TallyConsent({ code }: { code: string }) {
     } catch { setState('fail'); }
   };
   return (
-    <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-      <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[var(--sunken)]"><Icon glyph="analytics" size={28} /></span>
+    <section className="flex flex-col gap-5 rounded-[12px] bg-[var(--sunken)] p-6 sm:flex-row sm:items-center sm:p-8">
+      <Icon glyph="analytics" size={56} className="-ml-1.5" />
       <div className="flex-1">
-        <h2 className="font-bold">{t(S.tallyTitle)}</h2>
-        <p className="text-sm text-[var(--soft)]">{t(S.tallyBody)}</p>
-        {state === 'fail' && <p className="mt-1 text-sm text-red" role="status">{t(S.tallyFail)}</p>}
+        <h2 className="heavy text-xl">{t(S.tallyTitle)}</h2>
+        <p className="mt-1 text-soft">{t(S.tallyBody)}</p>
+        {state === 'fail' && <p className="mt-2 font-bold text-red" role="status">{t(S.tallyFail)}</p>}
       </div>
       {state === 'done' ? (
-        <p className="flex items-center gap-1 font-bold text-green" role="status"><Icon glyph="checkmark" size={24} />{t(S.tallyThanks)}</p>
+        <p className="heavy flex items-center gap-1 text-lg" role="status"><Icon glyph="checkmark" size={30} />{t(S.tallyThanks)}</p>
       ) : (
-        <button type="button" onClick={send} disabled={state === 'busy'} className="btn btn-dark text-sm">{t(S.tallyYes)}</button>
+        <button type="button" onClick={send} disabled={state === 'busy'} className="btn btn-dark">{t(S.tallyYes)}</button>
       )}
     </section>
   );

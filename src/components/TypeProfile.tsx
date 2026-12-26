@@ -1,82 +1,79 @@
 'use client';
 import { useApp } from './Providers';
+import { Outlined } from './Outlined';
 import { Icon } from './Icon';
+import { Phrases } from './Phrases';
 import { S } from '@/lib/strings';
-import { RESOURCES, type HackerType, textColor } from '@/lib/types';
+import { RESOURCES, type HackerType, onColor } from '@/lib/types';
 import { asset } from '@/lib/site';
-
-function Section({ title, icon, color, children }: { title: string; icon: string; color: string; children: React.ReactNode }) {
-  return (
-    <section className="card p-6">
-      <h2 className="hc-title flex items-center gap-2 text-2xl">
-        <span className="grid h-9 w-9 place-items-center rounded-xl text-white" style={{ background: color }}><Icon glyph={icon} size={24} /></span>
-        {title}
-      </h2>
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
 
 export function TypeProfile({ type, personal = false }: { type: HackerType; personal?: boolean }) {
   const { t, locale } = useApp();
   const c = type.color;
   return (
-    <div className="grid gap-5">
-      <Section title={t(S.about)} icon="person" color={c}>
-        <p className="text-lg leading-relaxed">{t(type.description)}</p>
-      </Section>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Section title={t(S.strengths)} icon="bolt" color={c}>
-          <ul className="space-y-2.5">
+    <div className="grid gap-14 sm:gap-24">
+      <section>
+        <h2 className="display fit-h2">{t(S.about)}</h2>
+        <p className="mt-5 text-lg leading-[1.8] sm:mt-7 sm:text-[1.375rem]">{t(type.description)}</p>
+      </section>
+
+      <div className="split">
+        <section style={{ background: c, color: onColor(c) }}>
+          <h2 className="display fit-h3">{t(S.strengths)}</h2>
+          <ul className="mt-5 grid gap-3.5">
             {type.strengths[locale].map((s) => (
-              <li key={s} className="flex gap-2"><Icon glyph="checkmark" size={24} className="mt-0.5 flex-none" /><span>{s}</span></li>
+              <li key={s} className="heavy flex gap-2 text-[1.1875rem] sm:text-xl"><Icon glyph="checkmark" size={30} className="-ml-1.5" /><span><Phrases>{s}</Phrases></span></li>
             ))}
           </ul>
-        </Section>
-        <Section title={t(S.challenges)} icon="flag" color={c}>
-          <ul className="space-y-2.5">
+        </section>
+        <section>
+          <h2 className="display fit-h3">{t(S.challenges)}</h2>
+          <ul className="mt-5 grid gap-3.5">
             {type.challenges[locale].map((s) => (
-              <li key={s} className="flex gap-2"><Icon glyph="important" size={24} className="mt-0.5 flex-none text-muted" /><span>{s}</span></li>
+              <li key={s} className="heavy flex gap-2 text-[1.1875rem] sm:text-xl"><Icon glyph="important" size={30} className="-ml-1.5" /><span><Phrases>{s}</Phrases></span></li>
             ))}
           </ul>
-        </Section>
+        </section>
       </div>
-      <Section title={t(S.projects)} icon="idea" color={c}>
-        <ol className="grid gap-3 sm:grid-cols-3">
+
+      <section>
+        <h2 className="display fit-h2">{t(S.projects)}</h2>
+        <ol className="mt-7 grid gap-6 sm:mt-10 sm:grid-cols-3 sm:gap-8">
           {type.projects[locale].map((p, i) => (
-            <li key={p} className="rounded-2xl bg-[var(--sunken)] p-4 shadow-[inset_0_0_0_1.5px_var(--line)]">
-              <span className="text-sm font-bold" style={{ color: textColor(c) }}>#{i + 1}</span>
-              <p className="mt-1 font-bold leading-snug">{p}</p>
+            <li key={p} className="flex items-center gap-4 sm:flex-col sm:items-start">
+              <span className="num-box"><Outlined className="num text-[3.75rem] sm:text-[5.5rem]">{String(i + 1)}</Outlined></span>
+              <p className="heavy text-xl sm:text-[1.375rem]"><Phrases>{p}</Phrases></p>
             </li>
           ))}
         </ol>
-      </Section>
-      <section className="card overflow-hidden">
-        <div className="p-6">
-          <h2 className="hc-title flex items-center gap-2 text-2xl">
+      </section>
+
+      <section className="slab overflow-hidden">
+        <div className="p-6 pb-2 sm:p-10 sm:pb-4">
+          <h2 className="display flex items-center gap-3 text-[min(1.75rem,7.1vw)] sm:text-4xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={asset('/brand/icon-rounded.svg')} alt="" width={36} height={36} className="h-9 w-9" />
+            <img src={asset('/brand/icon-rounded.svg')} alt="" width={48} height={48} className="h-12 w-12 flex-none" />
             {t(S.resourcesTitle)}
           </h2>
-          <p className="mt-3 text-[var(--soft)]">{t(S.hcLead)}</p>
+          <p className="mt-5 text-[1.0625rem] text-[var(--slab-soft)] sm:text-lg">{t(S.hcLead)}</p>
           {personal && (
-            <ul className="mt-3 space-y-1 text-[var(--soft)]">
+            <ul className="mt-3 grid gap-3 text-[1.0625rem] text-[var(--slab-soft)] sm:text-lg">
               <li>{t(S.hcByDim[type.code[0] as 'B' | 'E'])}</li>
               <li>{t(S.hcByDim[type.code[2] as 'I' | 'S'])}</li>
             </ul>
           )}
         </div>
-        <ul className="grid border-t border-[var(--line)] sm:grid-cols-3">
+        <ul className="grid px-3 pb-4 sm:grid-cols-3 sm:px-6 sm:pb-7">
           {type.resources.map((k) => {
             const r = RESOURCES[k];
             return (
-              <li key={k} className="border-b border-[var(--line)] sm:border-b-0 sm:border-r last:border-0">
-                <a href={r.url} className="group flex h-full flex-col p-5 transition-colors hover:bg-[var(--sunken)]">
-                  <span className="flex items-center gap-2 font-bold">
-                    <Icon glyph={r.icon} size={28} className="text-red" /> {t(r.name)}
-                    <Icon glyph="view-forward" size={18} className="ml-auto text-muted transition-transform group-hover:translate-x-0.5" />
+              <li key={k}>
+                <a href={r.url} className="group flex h-full flex-col rounded-[10px] p-3 transition-colors hover:bg-white/10 sm:p-4 lg:px-3 xl:px-4">
+                  <span className="heavy flex items-center gap-2 text-xl sm:whitespace-nowrap sm:text-[1.125rem] lg:text-[1.125rem] xl:text-xl">
+                    <Icon glyph={r.icon} size={32} className="-ml-1 text-red" /> {t(r.name)}
+                    <Icon glyph="view-forward" size={24} className="ml-auto transition-transform group-hover:translate-x-1" />
                   </span>
-                  <span className="mt-1.5 text-sm text-[var(--soft)]">{t(r.desc)}</span>
+                  <span className="mt-2 text-[var(--slab-soft)]">{t(r.desc)}</span>
                 </a>
               </li>
             );

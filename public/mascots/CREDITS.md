@@ -2,6 +2,7 @@
 
 Orpheus (the dinosaur) and Heidi (the raccoon) are Hack Club's characters. Every image here is official
 Hack Club artwork taken from Hack Club's own repositories, only trimmed, resized, centred and converted to WebP.
+The cards in `public/cards/` show the same artwork (cut out, with a white sticker edge).
 All rights stay with Hack Club and the original artists.
 
 | Type | Image | Source |

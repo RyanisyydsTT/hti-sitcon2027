@@ -5,7 +5,13 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 const OUT = path.resolve('out');
 const BASE = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '');
-const SKIP = [/^\.nojekyll$/, /^_headers$/, /^og\//, /^og-render\//, /^sw\.js$/, /\.map$/, /^booth\//];
+const SKIP = [/^\.nojekyll$/, /^_headers$/, /^og\//, /^og-render\//, /^sw\.js$/, /\.map$/, /^booth\//,
+  // large card files: pages use the small ones when these cannot be fetched
+  /^cards\/[A-Za-z]+-(zh|en)(-map)?\.webp$/, /^cards\/back-map\.webp$/,
+  // English cards show their flat picture offline
+  /^cards\/[A-Z]+-en-map-s\.webp$/,
+  // only shown on the booth screen, or no longer used by any page
+  /^mascots\//, /^fonts\/(PhantomSans|huninn)/, /^stickers\/(background|hero_sticker)/];
 async function walk(dir) {
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {

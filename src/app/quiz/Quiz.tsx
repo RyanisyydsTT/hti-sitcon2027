@@ -1,12 +1,17 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/components/Providers';
+import { Edge } from '@/components/Edge';
 import { Icon } from '@/components/Icon';
-import { Critter } from '@/components/Critter';
+import { Assemble, type Spot } from '@/components/Assemble';
+import { Kit } from '@/components/Kit';
+import { Phrases } from '@/components/Phrases';
 import { S, fmt } from '@/lib/strings';
 import { QUESTIONS, QUESTION_COUNT, score, encodePct, type Answers } from '@/lib/hti';
+import { backFiles, cardFiles } from '@/lib/cards';
+import { renderer } from '@/lib/foil-render';
 import { loadProgress, saveProgress, clearProgress, saveResult } from '@/lib/storage';
 
 const empty = (): Answers => Array(QUESTION_COUNT).fill(null);
@@ -18,9 +23,9 @@ export function Quiz() {
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [picked, setPicked] = useState<0 | 1 | null>(null); // brief highlight before advancing
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<Spot[] | null>(null); // finished: where the parts were at that moment
   const [ready, setReady] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null), win = useRef<HTMLElement>(null);
   const busy = useRef(false);
   const first = useRef(true);
 
@@ -41,9 +46,10 @@ export function Quiz() {
     const r = score(final);
     saveResult({ ...r, at: Date.now() });
     clearProgress();
-    setDone(true);
+    const w = win.current!.getBoundingClientRect();
+    setDone([...document.querySelectorAll('.kit-part')].map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, seen: r.bottom > w.top && r.top < w.bottom && r.right > w.left && r.left < w.right }; }));
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => router.push(`/result/${r.code}/?s=${encodePct(r.pct)}&reveal=1`), reduce ? 50 : 1400);
+    setTimeout(() => router.push(`/result/${r.code}/?s=${encodePct(r.pct)}&reveal=1`), reduce ? 50 : 1450);
   }, [router]);
 
   const choose = useCallback((choice: 0 | 1) => {
@@ -84,87 +90,116 @@ export function Quiz() {
     return () => window.removeEventListener('keydown', onKey);
   }, [choose, back]);
 
+  // the last question leaves two possible results: fetch both, so the new card is there when the parts have come together
+  const last = index === QUESTION_COUNT - 1 && answers.slice(0, -1).every((a) => a !== null) ? [0, 1].map((c) => score([...answers.slice(0, -1), c] as Answers).code).join() : '';
+  useEffect(() => {
+    if (!last) return;
+    const cards = [...new Set(last.split(','))];
+    cards.forEach((code) => router.prefetch(`/result/${code}/`));
+    // straight into the graphics memory, in the background; let go some time after the result page has taken over
+    const files = [...cards.map((code) => cardFiles(code, locale, 'l')), backFiles(locale)], got = renderer().then((r) => ({ r, all: files.map((f) => r?.load(f, 4).then(() => f, () => null)) }));
+    return () => { setTimeout(() => got.then(({ r, all }) => all.forEach((p) => p?.then((f) => { if (f) r?.free(f); }))), 6000); };
+  }, [last, locale, router]);
+
   const q = QUESTIONS[index];
   const answered = answers.filter((a) => a !== null).length;
-  const pct = Math.round(((done ? QUESTION_COUNT : answered) / QUESTION_COUNT) * 100);
+
+  const enter = { animation: `${dir > 0 ? 'qin' : 'qback'} .34s cubic-bezier(.2,.8,.2,1) both` };
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* top bar */}
-      <div className="sticky top-0 z-10 bg-[var(--bg)]/90 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
+    <div className="quiz field">
+      <Edge />
+      {ready && <Kit answers={answers} now={index} picked={picked !== null} win={win} />}
+      <div className="quiz-top px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))] sm:px-5">
+        <div className="mx-auto flex max-w-2xl items-center gap-2 lg:max-w-5xl">
           {index > 0 ? (
-            <button type="button" onClick={back} className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]" aria-label={t(S.back)}>
-              <Icon glyph="view-back" size={28} />
+            <button type="button" onClick={back} className="grid h-12 w-12 flex-none place-items-center" aria-label={t(S.back)}>
+              <Icon glyph="view-back" size={38} />
             </button>
           ) : (
-            <Link href="/" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]" aria-label={t(S.exit)}>
-              <Icon glyph="view-close" size={28} />
+            <Link href="/" className="grid h-12 w-12 flex-none place-items-center" aria-label={t(S.exit)}>
+              <Icon glyph="view-close" size={38} />
             </Link>
           )}
-          <div className="flex-1">
-            <div className="h-3.5 overflow-hidden rounded-full bg-[var(--sunken)] shadow-[inset_0_0_0_1.5px_var(--line)]"
-              role="progressbar" aria-label={t(S.progressLabel)} aria-valuemin={0} aria-valuemax={QUESTION_COUNT} aria-valuenow={done ? QUESTION_COUNT : answered}>
-              <div className="h-full rounded-full bg-red transition-[width] duration-500 ease-out" style={{ width: `${Math.max(pct, 3)}%` }} />
-            </div>
+          <div className="cells flex-1" role="progressbar" aria-label={t(S.progressLabel)} aria-valuemin={0} aria-valuemax={QUESTION_COUNT} aria-valuenow={answered}>
+            {answers.map((a, i) => <i key={i} data-on={a !== null || undefined} data-now={i === index || undefined} />)}
           </div>
-          <span className="w-14 flex-none text-right font-bold tabular-nums" aria-hidden>{index + 1}/{QUESTION_COUNT}</span>
-          <button type="button" onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')} className="h-11 flex-none rounded-full px-3 text-sm font-bold shadow-[inset_0_0_0_1.5px_var(--line)]"
+          <span className="heavy w-[3.25rem] flex-none text-right text-lg tabular-nums" aria-hidden>{index + 1}/{QUESTION_COUNT}</span>
+          <button type="button" onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')} className="h-12 flex-none px-2 font-bold"
             aria-label={t(S.lang)} lang={locale === 'zh' ? 'en' : 'zh-Hant-TW'}>
             {locale === 'zh' ? 'EN' : '中文'}
           </button>
         </div>
       </div>
 
-      <main id="main" className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-10 pt-4">
+      <div className="bench"><i ref={win} /></div>
+
+      <main id="main" className="ask">
         <p className="sr-only" aria-live="polite">{fmt(t(S.of), { n: index + 1, total: QUESTION_COUNT })}</p>
         {ready && (
-          <div key={index} className="flex flex-1 flex-col" style={{ animation: `${dir > 0 ? 'qin' : 'qback'} .38s cubic-bezier(.2,.8,.2,1) both` }}>
-            <div className="mt-2 flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-red text-white shadow-[0_4px_0_#b52539]"><Icon glyph={q.icon} size={30} /></span>
-              <span className="text-sm font-bold uppercase tracking-widest text-muted">{fmt(t(S.question), { n: index + 1 })}</span>
+          <div className="ask-in">
+            <div className="stack">
+              <GhostPrompts />
+              <div key={index} style={enter}><Prompt n={index + 1} head={headingRef}>{t(q.prompt)}</Prompt></div>
             </div>
-            <h1 ref={headingRef} tabIndex={-1} className="hc-title mt-4 text-[1.85rem] leading-tight outline-none sm:text-4xl">{t(q.prompt)}</h1>
-
-            <div className="mt-7 grid gap-4" role="group" aria-label={t(q.prompt)}>
-              {q.options.map((o, i) => {
-                const sel = picked === i || (picked === null && answers[index] === i);
-                return (
-                  <button key={i} type="button" onClick={() => choose(i as 0 | 1)} aria-pressed={answers[index] === i}
-                    className={`group flex min-h-24 w-full items-center gap-4 rounded-3xl border-[3px] p-5 text-left text-lg font-bold leading-snug transition-all duration-150 active:scale-[.98] sm:text-xl
-                      ${sel ? 'border-red bg-red text-white shadow-[0_5px_0_#b52539]' : 'border-[var(--line)] bg-[var(--sheet)] shadow-[0_5px_0_var(--line)] hover:-translate-y-0.5 hover:border-red'}`}>
-                    <span className={`grid h-10 w-10 flex-none place-items-center rounded-full text-base ${sel ? 'bg-white text-red' : 'bg-[var(--sunken)] text-[var(--soft)] shadow-[inset_0_0_0_2px_var(--line)] group-hover:text-red'}`}>
-                      {sel ? <Icon glyph="checkmark" size={26} /> : i + 1}
-                    </span>
-                    <span>{t(o.text)}</span>
-                  </button>
-                );
-              })}
+            <div className="stack duel-box">
+              <GhostOptions />
+              {/* the two blocks stay where they are, only their words change */}
+              <div className="duel" role="group" aria-label={t(q.prompt)}>
+                {q.options.map((o, i) => {
+                  const sel = picked === i || (picked === null && answers[index] === i);
+                  return (
+                    <button key={i} type="button" onClick={() => choose(i as 0 | 1)} aria-pressed={answers[index] === i} data-on={sel || undefined} className={`pick ${i ? 'duel-b' : 'duel-a'}`}>
+                      <Option key={index} n={i + 1} on={sel} style={enter}>{t(o.text)}</Option>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <p className="mt-auto hidden pt-10 text-center text-sm text-muted sm:block">{t(S.keyHint)}</p>
+            <p className="mt-5 hidden text-center font-bold text-soft [@media(hover:hover)_and_(min-height:640px)]:sm:block">{t(S.keyHint)}</p>
           </div>
         )}
       </main>
 
-      {done && <Calculating label={t(S.calculating)} />}
+      {/* the parts leave their frame and line up: the result page starts from this picture */}
+      {done && (
+        <div className="fixed inset-0 z-50 bg-[var(--hero)]" style={{ animation: 'appear .26s both' }} />
+      )}
+      {done && (
+        <div className="fixed inset-y-0 left-0 z-50 w-screen overflow-hidden" role="status" aria-live="assertive">
+          <Assemble from={done} />
+          <p className="parts-label" style={{ animation: 'appear .3s .35s both' }}>{t(S.calculating)}</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function Calculating({ label }: { label: string }) {
-  const codes = ['BLSH', 'ECIP', 'ELIH', 'BCSP'];
+// every question, unseen, for the size of the longest: they never change while the questions go by
+const GhostPrompts = memo(function GhostPrompts() {
+  const { t } = useApp();
+  return QUESTIONS.map((g) => <div key={g.id} className="ghost" aria-hidden><Prompt n={1}>{t(g.prompt)}</Prompt></div>);
+});
+const GhostOptions = memo(function GhostOptions() {
+  const { t } = useApp();
+  return QUESTIONS.map((g) => <div key={g.id} className="duel ghost" aria-hidden>{g.options.map((o, i) => <span key={i} className={`pick ${i ? 'duel-b' : 'duel-a'}`}><Option n={i + 1}>{t(o.text)}</Option></span>)}</div>);
+});
+
+function Prompt({ n, head, children }: { n: number; head?: React.Ref<HTMLHeadingElement>; children: string }) {
+  const { t } = useApp(), Tag = head ? 'h1' : 'p';
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[var(--bg)]" role="status" aria-live="assertive">
-      <div className="text-center">
-        <div className="relative mx-auto h-40 w-40">
-          {codes.map((c, i) => (
-            <div key={c} className="absolute inset-0" style={{ animation: `cycle 1.2s ${i * 0.3}s infinite both` }}>
-              <Critter code={c} className="h-full w-full" />
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xl font-bold">{label}</p>
-      </div>
-    </div>
+    <>
+      <p className="ask-n">{fmt(t(S.question), { n })}</p>
+      <Tag ref={head} tabIndex={head ? -1 : undefined} className="ask-q"><Phrases>{children}</Phrases></Tag>
+    </>
+  );
+}
+
+function Option({ n, on, style, children }: { n: number; on?: boolean; style?: React.CSSProperties; children: string }) {
+  return (
+    <>
+      <span className="pick-n">{on ? <Icon glyph="checkmark" size={48} /> : n}</span>
+      <span className="text-balance" style={style}><Phrases>{children}</Phrases></span>
+    </>
   );
 }
