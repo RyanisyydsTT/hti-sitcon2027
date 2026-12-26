@@ -29,7 +29,7 @@ export function TypeDetail({ code }: { code: string }) {
         <div data-under="first" className="field edge-bottom -mt-20 px-4 pb-[calc(var(--cut)+2.5rem)] pt-24 sm:px-6">
           <Lines className="type-lines" />
           <div className="mx-auto max-w-[61rem]">
-            <nav className="flex items-center justify-between font-bold">
+            <nav className="relative z-10 flex items-center justify-between font-bold">
               <Link href="/types/" className="-ml-2 inline-flex items-center gap-1 py-2 pr-2 underline-offset-[6px] hover:underline"><Icon glyph="view-back" size={28} />{t(S.allTypes)}</Link>
               <span>No. {String(type.no).padStart(2, '0')} / 16</span>
             </nav>

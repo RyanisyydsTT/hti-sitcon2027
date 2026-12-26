@@ -46,7 +46,9 @@ export function liveCard(canvas: HTMLCanvasElement, o: LiveOptions) {
   };
   const wake = () => { if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
-  const down = (e: PointerEvent) => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; s.vy = s.vp = 0; };
+  // the card itself is what you touch: the canvas reaches past it on every side and would cover the links around it
+  const card = canvas.parentElement!;
+  const down = (e: PointerEvent) => { card.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; s.vy = s.vp = 0; };
   const move = (e: PointerEvent) => {
     if (!drag) { if (e.pointerType === 'mouse') { const b = canvas.getBoundingClientRect(); s.hx = ((e.clientX - b.left) / b.width) * 2 - 1; s.hy = ((e.clientY - b.top) / b.height) * 2 - 1; } return; }
     const now = performance.now(), dt = Math.max(0.004, (now - drag.t) / 1000), dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = 3.4 / Math.min(canvas.clientWidth, 420);
@@ -63,7 +65,8 @@ export function liveCard(canvas: HTMLCanvasElement, o: LiveOptions) {
   const flip = (by = 1) => { s.home += by; s.idle = 0; wake(); };
   const eye = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }, { rootMargin: '80px' });
   const deaf = onLost(() => { dead = true; canvas.parentElement?.classList.remove('is-live'); });
-  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', leave);
+  const hands = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', leave]] as const;
+  for (const [on, does] of hands) card.addEventListener(on, does);
   document.addEventListener('visibilitychange', wake); eye.observe(canvas); listenTilt();
 
   const mine: CardUrls[] = [], get = async (r: Renderer, u: CardUrls, small?: CardUrls) => {
@@ -80,5 +83,5 @@ export function liveCard(canvas: HTMLCanvasElement, o: LiveOptions) {
   }).catch(() => { if (!dead) o.onReady?.(); }); // without its pictures the flat card stays
   // let go: sway from a standstill, so it can take over from another card without a jump
   const hold = (v: boolean) => { if (held && !v) { born = performance.now(); s.idle = 0; } held = v; if (!v) wake(); };
-  return { flip, hold, state: s, stop: () => { dead = true; cancelAnimationFrame(raf); eye.disconnect(); document.removeEventListener('visibilitychange', wake); deaf(); if (draw) draw.drop(id); renderer().then((r) => mine.splice(0).forEach((u) => r?.free(u))); } };
+  return { flip, hold, state: s, stop: () => { dead = true; cancelAnimationFrame(raf); eye.disconnect(); document.removeEventListener('visibilitychange', wake); for (const [on, does] of hands) card.removeEventListener(on, does); deaf(); if (draw) draw.drop(id); renderer().then((r) => mine.splice(0).forEach((u) => r?.free(u))); } };
 }

@@ -126,8 +126,9 @@ main { overflow-x: clip; } /* foil canvases reach a little past the edge */
 .foil.is-live > canvas { opacity: 1; }
 .foil.is-live > img { visibility: hidden; transition: visibility 0s 0.06s; } /* it stays until the canvas is surely there */
 .foil[data-held] > * { visibility: hidden; transition: none; }
-.foil-hero > canvas { left: -17%; top: -12.17%; width: 134%; height: 124.34%; pointer-events: auto; touch-action: pan-y; cursor: grab; }
-.foil-hero > canvas:active { cursor: grabbing; }
+.foil-hero { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.foil-hero:active { cursor: grabbing; }
+.foil-hero > canvas { left: -17%; top: -12.17%; width: 134%; height: 124.34%; }
 .foil-hero:focus-visible { border-radius: 14px; }
 
 /* ---------- the ground ---------- */
