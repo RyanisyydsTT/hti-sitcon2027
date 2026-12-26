@@ -3,10 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { L, Locale } from '@/lib/hti';
 import { renderer } from '@/lib/foil-render';
 import { asset } from '@/lib/site';
+import { getItem, setItem } from '@/lib/storage';
 
 type Ctx = {
   locale: Locale;
-  setLocale: (l: Locale) => void;
+  /** `keep`: remember it for the next visit */
+  setLocale: (l: Locale, keep?: boolean) => void;
   t: (s: L) => string;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
@@ -19,13 +21,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // sync with persisted prefs once mounted (static HTML is rendered in zh)
-    const saved = localStorage.getItem('hti:lang');
+    const saved = getItem('hti:lang');
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (saved === 'en' || saved === 'zh') setLoc(saved);
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => {});
-    }
+  }, []);
+
+  // the copy for offline use (scripts/gen-sw.mjs) is only fetched when the page itself has all its files
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    const start = () => { try { navigator.serviceWorker.register(asset('/sw.js'), { scope: asset('/') }).catch(() => {}); } catch { /* not allowed here */ } };
+    if (document.readyState === 'complete') { start(); return; }
+    window.addEventListener('load', start, { once: true });
+    return () => window.removeEventListener('load', start);
   }, []);
 
   // the first card takes a phone a moment to get ready for: do that in the background while the visitor reads
@@ -35,18 +43,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = locale === 'zh' ? 'zh-Hant-TW' : 'en';
   }, [locale]);
 
-  const setLocale = useCallback((l: Locale) => {
+  const setLocale = useCallback((l: Locale, keep = true) => {
     setLoc(l);
-    localStorage.setItem('hti:lang', l);
+    if (keep) setItem('hti:lang', l);
   }, []);
   const toggleTheme = useCallback(() => {
-    setTheme((cur) => {
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      localStorage.setItem('hti:theme', next);
-      return next;
-    });
-  }, []);
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    setItem('hti:theme', next);
+  }, [theme]);
   const t = useCallback((s: L) => s[locale], [locale]);
   const value = useMemo(() => ({ locale, setLocale, t, theme, toggleTheme }), [locale, setLocale, t, theme, toggleTheme]);
   return <C.Provider value={value}>{children}</C.Provider>;
@@ -59,4 +65,4 @@ export function useApp() {
 }
 
 /** Inline, render-blocking script: applies the saved/system theme before first paint. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem('hti:theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;var l=localStorage.getItem('hti:lang');if(l==='en')document.documentElement.lang='en'}catch(e){}`;
+export const THEME_SCRIPT = `(function(d,g){var t=g('hti:theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;if(g('hti:lang')==='en')d.lang='en'})(document.documentElement,function(k){try{return localStorage.getItem(k)}catch(e){}})`;
