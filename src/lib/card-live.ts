@@ -4,7 +4,7 @@ import { CARD } from './foil-size';
 import { onLost, renderer, type Renderer, whenSeen } from './foil-render';
 import { calm, listenTilt, tilt } from './foil-stage';
 
-export const ROOM = 0.17; // space around the card on every side, as a part of its width, so a turning card is never cut off
+export const ROOM = 0.17; // space above and below the card, as a part of its width; there is twice as much beside it, for a corner that swings out (.foil-hero in globals.css)
 const BOX = CARD.h / (CARD.h + 2 * ROOM * CARD.w);
 export type LiveOptions = {
   front: CardUrls; back: CardUrls;
@@ -50,7 +50,7 @@ export function liveCard(canvas: HTMLCanvasElement, o: LiveOptions) {
   const card = canvas.parentElement!;
   const down = (e: PointerEvent) => { card.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; s.vy = s.vp = 0; };
   const move = (e: PointerEvent) => {
-    if (!drag) { if (e.pointerType === 'mouse') { const b = canvas.getBoundingClientRect(); s.hx = ((e.clientX - b.left) / b.width) * 2 - 1; s.hy = ((e.clientY - b.top) / b.height) * 2 - 1; } return; }
+    if (!drag) { if (e.pointerType === 'mouse') { const b = card.getBoundingClientRect(); s.hx = (((e.clientX - b.left) / b.width) * 2 - 1) / (1 + 2 * ROOM); s.hy = (((e.clientY - b.top) / b.height) * 2 - 1) * BOX; } return; }
     const now = performance.now(), dt = Math.max(0.004, (now - drag.t) / 1000), dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = 3.4 / Math.min(canvas.clientWidth, 420);
     drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
     s.yaw += dx * k; s.pitch = Math.max(-1.1, Math.min(1.1, s.pitch + dy * k * 0.8)); s.vy = s.vy * 0.6 + ((dx * k) / dt) * 0.4; s.vp = s.vp * 0.6 + ((dy * k * 0.8) / dt) * 0.4;

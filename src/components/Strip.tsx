@@ -39,9 +39,11 @@ export function Strip({ children }: { children: ReactNode }) {
       };
       raf = requestAnimationFrame(coast);
     };
+    // the Tab key brings a card into view by scrolling the frame, which would leave a gap behind the last card: go on with the drift from there instead
+    const frame = el.parentElement!, scrolled = () => { const x = frame.scrollLeft; if (!x) return; half = el.scrollWidth / 2; to(at() + x); frame.scrollLeft = 0; };
     const click = (e: Event) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }; // the end of a push is not a tap on a card
-    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('click', click, true);
-    return () => { stop(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('click', click, true); };
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('click', click, true); frame.addEventListener('scroll', scrolled);
+    return () => { stop(); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('click', click, true); frame.removeEventListener('scroll', scrolled); };
   }, []);
   return <div className="strip"><div ref={row} className="strip-row">{children}</div></div>;
 }

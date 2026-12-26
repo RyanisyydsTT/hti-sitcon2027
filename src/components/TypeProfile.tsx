@@ -63,13 +63,13 @@ export function TypeProfile({ type, personal = false }: { type: HackerType; pers
             </ul>
           )}
         </div>
-        <ul className="grid px-3 pb-4 sm:grid-cols-3 sm:px-6 sm:pb-7">
+        <ul className="grid px-3 pb-4 sm:px-6 sm:pb-7 md:grid-cols-3">
           {type.resources.map((k) => {
             const r = RESOURCES[k];
             return (
               <li key={k}>
                 <a href={r.url} className="group flex h-full flex-col rounded-[10px] p-3 transition-colors hover:bg-white/10 sm:p-4 lg:px-3 xl:px-4">
-                  <span className="heavy flex items-center gap-2 text-xl sm:whitespace-nowrap sm:text-[1.125rem] lg:text-[1.125rem] xl:text-xl">
+                  <span className="heavy flex items-center gap-2 text-xl md:whitespace-nowrap md:text-[1.125rem] xl:text-xl">
                     <Icon glyph={r.icon} size={32} className="-ml-1 text-red" /> {t(r.name)}
                     <Icon glyph="view-forward" size={24} className="ml-auto transition-transform group-hover:translate-x-1" />
                   </span>
