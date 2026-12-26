@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTIONS, DIMENSIONS, ALL_CODES, score, decodePct, encodePct, type Answers } from '../src/lib/hti.ts';
 import { TYPES, RESOURCES } from '../src/lib/types.ts';
+import { S, fmt } from '../src/lib/strings.ts';
 
 const all = (): Answers[] => {
   const out: Answers[] = [];
@@ -74,6 +75,13 @@ test('16 complete, bilingual profiles with unique codes and colours', () => {
     for (const k of ['name', 'tagline', 'description'] as const) { assert.ok(t[k].zh.length > 1, t.code + k); assert.ok(t[k].en.length > 1, t.code + k); }
     for (const k of ['strengths', 'challenges', 'projects'] as const) { assert.ok(t[k].zh.length >= 2); assert.equal(t[k].zh.length, t[k].en.length, t.code + k); }
     for (const r of t.resources) assert.ok(RESOURCES[r], r);
+  }
+});
+
+test('the text for a post reads well with every type name', () => {
+  for (const t of TYPES) for (const l of ['zh', 'en'] as const) {
+    const text = fmt(S.caption[l], { name: t.name[l], code: t.code, url: 'https://example.com/' });
+    assert.ok(!/\{|\ban? The\b/.test(text), text);
   }
 });
 
