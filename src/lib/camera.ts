@@ -14,6 +14,16 @@ export function frame([x0, y0, x1, y1]: Box, win: Size, sheet: Size, zoom: [numb
   return { x: between((x0 + x1) / 2, mx, sheet.w - mx), y: Math.min((y0 + y1) / 2, sheet.h - my), s };
 }
 
+/** On a computer: the whole width of the sheet, so the parts that have been collected stay in sight. The view hangs where the lower end of every part
+ *  can be seen, and moves down only as far as part `i` needs. `cut`: how far the slanted edges of the window rise from left to right. */
+export function across(parts: readonly Box[], i: number, win: Size, sheet: Size, cut: number, margin = 14): View {
+  const s = win.w / sheet.w, rise = (x: number) => (cut * x) / sheet.w;
+  const above = ([x0, y0]: Box) => Math.max(0, cut / 2 - rise(x0)) + margin - y0 * s; // the least the sheet has to be moved down for the upper end of a part
+  const below = ([, , x1, y1]: Box) => win.h + cut * 0.55 - rise(x1) - margin / 2 - y1 * s; // and the most, for its lower end
+  const down = Math.min(Math.max(Math.min(...parts.map(below)), above(parts[i])), Math.max(below(parts[i]), above(parts[i])));
+  return { x: sheet.w / 2, y: (win.h / 2 - down) / s, s };
+}
+
 /** Van Wijk and Nuij, "Smooth and efficient zooming and panning" (2003): over a long way it rises to see both ends, then comes down.
  *  Returns the way itself (t from 0 to 1) and its length, which is what the time it takes should follow. */
 export function travel(a: View, b: View, win: Size, rho = 1.15): { at: (t: number) => View; length: number } {

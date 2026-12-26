@@ -1,12 +1,13 @@
 'use client';
 import { memo, useEffect, useRef } from 'react';
 import parts from '@/lib/kit.json';
-import { frame, travel, type Box, type View } from '@/lib/camera';
+import { across, frame, travel, type Box, type View } from '@/lib/camera';
 import { calm } from '@/lib/foil-stage';
 import type { Answers } from '@/lib/hti';
 import { asset } from '@/lib/site';
 
 const SHEET = { w: 1920, h: 840 }, GRID = 3; // the shapes are drawn in steps of a third of a pixel (scripts/make-kit.py)
+const BOXES = parts.map((p) => p.box as unknown as Box);
 
 /** One of the fifteen parts of the kit, in the order of the questions. `whole`: also what the edge of the drawing cuts off. */
 export function Part({ i, whole = false, ...rest }: { i: number; whole?: boolean } & React.SVGProps<SVGSVGElement>) {
@@ -28,12 +29,12 @@ function camera(sheet: HTMLElement, win: HTMLElement) {
     if (!w || !h) return;
     const top = win.getBoundingClientRect().top - sheet.parentElement!.getBoundingClientRect().top;
     const css = (v: View) => `translate(${(w / 2 - v.x * v.s).toFixed(2)}px, ${(top + h / 2 - v.y * v.s).toFixed(2)}px) scale(${v.s.toFixed(4)})`;
-    const closest = w >= 900 ? (1.3 * w) / SHEET.w : Math.min(2.2, Math.max(1.2, h / 150)); // on a computer always most of the sheet: up close the lines get heavy
-    const to = frame(parts[i].box as unknown as Box, { w, h }, SHEET, [0.55, closest]);
+    const wide = w >= 900 && window.innerHeight > 500 && h / SHEET.h < w / SHEET.w, cut = -parseFloat(getComputedStyle(win).bottom) / 0.45; // `bottom`: see .bench > i
+    const to = wide ? across(BOXES, i, { w, h }, SHEET, cut) : frame(BOXES[i], { w, h }, SHEET, [0.55, Math.min(2.2, Math.max(1.2, h / 150))]);
     const t = trip && trip.run.playState === 'running' ? (performance.now() - trip.start) / trip.ms : 1, under = t < 1; // answered before the last trip was over: go on from there
     const from = under ? trip!.at(t) : view ?? { x: SHEET.w / 2, y: SHEET.h / 2, s: Math.max(w / SHEET.w, h / SHEET.h) }; // the first trip starts with the whole sheet
     trip?.run.cancel(); trip = null; view = to; sheet.style.transform = css(to);
-    if (!move || calm()) return;
+    if (!move || calm() || Math.hypot(from.x - to.x, from.y - to.y) + Math.abs(from.s - to.s) < 0.5) return;
     const way = travel(from, to, { w, h }), ms = Math.round(Math.min(900, 380 + way.length * 170)), e = under ? out : ease, n = Math.ceil(ms / 20), at = (x: number) => way.at(e(Math.min(1, x)));
     trip = { at, start: performance.now(), ms, run: sheet.animate(Array.from({ length: n + 1 }, (_, k) => ({ transform: css(at(k / n)) })), { duration: ms }) };
   };
